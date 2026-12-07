@@ -1,0 +1,1136 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>SEEDS: sample size and power</title>
+<link rel="icon" type="image/png" href="data:image/png;base64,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">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,400;600;800&family=Instrument+Sans:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+/* SEEDS. White page, warm heat gradient (ocre, orange, chili red) kept on the strong elements: wordmark, answer, seeds, gauge, curve, buttons.
+   Layout: controls on the left, one big answer on the right with the sample drawn as seeds, power gauge and curve below. */
+:root{
+  --bg:#FFFFFF; --surface:#FFFFFF; --ink:#2B1813; --muted:#755E54; --line:#EBDFD8; --field:#FBF6F3;
+  --ocre:#E9A317; --orange:#E4572E; --red:#C42B1C; --deep:#8E1B12;
+  --accent:#C42B1C; --accent-ink:#FFFFFF; --signal:#D99A12; --danger:#9E1C10;
+  --heat:linear-gradient(100deg,#F0B429 0%,#E4572E 55%,#B3201A 100%);
+  --heat-text:linear-gradient(100deg,#E4572E 0%,#C42B1C 55%,#8E1B12 100%);
+  --btn:linear-gradient(100deg,#D9441F,#A81E14);
+  --wash:radial-gradient(120% 90% at 0% 0%,rgba(240,180,41,.16),rgba(228,87,46,.07) 45%,rgba(255,255,255,0) 75%);
+  --shadow:0 8px 28px rgba(179,32,26,.07);
+  --display:"Bricolage Grotesque","Segoe UI",system-ui,sans-serif;
+  --body:"Instrument Sans","Segoe UI",system-ui,sans-serif;
+  color-scheme:light;
+}
+@media (prefers-color-scheme:dark){
+  :root:not([data-theme="light"]){
+    --bg:#140B09; --surface:#1F1311; --ink:#F6E9E2; --muted:#BBA095; --line:#3A2822; --field:#2A1A16;
+    --accent:#FF6B52; --accent-ink:#2B0A05; --signal:#F2B544; --danger:#FF9684;
+    --heat-text:linear-gradient(100deg,#FFB14A 0%,#FF6B52 55%,#FF4B3A 100%);
+    --wash:radial-gradient(120% 90% at 0% 0%,rgba(240,180,41,.14),rgba(228,87,46,.08) 45%,rgba(20,11,9,0) 75%);
+    --shadow:0 8px 28px rgba(0,0,0,.35); color-scheme:dark;
+  }
+}
+:root[data-theme="dark"]{
+  --bg:#140B09; --surface:#1F1311; --ink:#F6E9E2; --muted:#BBA095; --line:#3A2822; --field:#2A1A16;
+  --accent:#FF6B52; --accent-ink:#2B0A05; --signal:#F2B544; --danger:#FF9684;
+  --heat-text:linear-gradient(100deg,#FFB14A 0%,#FF6B52 55%,#FF4B3A 100%);
+  --wash:radial-gradient(120% 90% at 0% 0%,rgba(240,180,41,.14),rgba(228,87,46,.08) 45%,rgba(20,11,9,0) 75%);
+  --shadow:0 8px 28px rgba(0,0,0,.35); color-scheme:dark;
+}
+*{box-sizing:border-box}
+html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font:400 16px/1.5 var(--body);-webkit-font-smoothing:antialiased}
+h1,h2,h3{font-family:var(--display);text-wrap:balance;margin:0}
+button,input,select{font:inherit;color:inherit}
+:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+.num{font-variant-numeric:tabular-nums}
+.gtext{color:var(--accent)}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+.top{max-width:1180px;margin:0 auto;padding:28px 20px 8px}
+.top h1{font-size:clamp(2rem,4.4vw,2.9rem);font-weight:800;letter-spacing:.02em;display:flex;align-items:center;gap:12px;line-height:1}
+.top .mark{flex:none;display:block}
+.top .tag{font:600 1.05rem/1.3 var(--display);color:var(--ink);margin-top:10px}
+.top p{margin:6px 0 0;color:var(--muted);max-width:60ch}
+.tests{display:flex;gap:8px;overflow-x:auto;padding:18px 0 8px;scrollbar-width:thin}
+.tests button{flex:none;border:1px solid var(--line);background:var(--surface);border-radius:999px;padding:8px 14px;cursor:pointer;font-weight:500;white-space:nowrap}
+.tests button:hover{border-color:var(--orange)}
+.tests button[aria-pressed="true"]{background:var(--btn);border-color:transparent;color:#fff}
+</style>
+<header class="top">
+  <h1><img class="mark" src="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAGAAAABgCAYAAADimHc4AAAgWklEQVR42u19eZhdVZXvb629z51qrpCByYgkDJWEqZJAAnhDC7Y+hxbwljgAogjPZ3f7tfPz03er7Gfb3T6729bWBgcEWpG6atuK9rOfkipCIEgKMCQBJDJlIKlKTbeq7nDO3nu9P849VbcqVZkIIYY633fr3rpVdzhr7f1ba/3WcIDZY/aYPWaPI34IQLNSOJoCF5B0ZpSsTWuRUPgi4FnJHAXBr82m9T5/yEAdzE6Y3SYvRfidGUVtOQsAa7+err3gJLuGYK6wZduaSKp5I0V757x3P/zXIlkm6nCzCjiCqx7tIOqA+8O3ls4/oTH150p716biaiExYH0L5wREgj1DuOCU6x98VARMhH2UoGfFeYjCz44LUvrvWn5TMsYdyZS3oFQS5McCR4ADgZyIbUxpL+H57wPwKLrSDHTPKuClHJ0VyHn0tnTj4gbz7ZoUXV0sWAzljQExE4lAQlBhIjgnjiEXAgC6uqeFoFkFHILw29py9ve3rjzl5Ebzi1StPic/XDYQMBGRInBtQgMKgAOsQHFKQUaC5wAASzIE5GZtwGHDTgfcs7e1LJhbV9tVk4qdmR8zhogUBKir0TQ6FhSstb+2Ft2s+HnL5DxNwXYT61ra1j0qAiKCzCrgcAxuLsM9g8/EFzep7voavXx4zBoCK62IYnGFUiC3FkbMl+dft2Hbob7/LAQd6GhPK+rImf7OVbfUN3nLhwf9ACCtGGBGOV+w189pe+DuyC3F3F5C37yJlZ7JuelW/uwOOAQ/f8/dF18/r0l9b3QkCJyDZhbnkcjgsHnHiTf0/EJuafWwq8dSB9yhfsasAvaD+2iHbL/9opOa62iLUqjzjRABri6lVG9/6S/nX9vztc2dLbGlbVv9w/2cWa5ipmNJhoggNXH7TzUp1VD2nUDgapNaDY/atfOv7fmarE3rpW1bg5fyMbM2YH/Q84MVb2qsi70zP2YsEzERpGycLQTySQCoYL28lM+a3QHTeT0Anr0tnYhr9VXjIOJAAriapOZi0f3mpPc+1NNZxQPNKuBIHre2amrL2dpk+bMNDd4ZpbK1TMQQgAiwwB0ioMzc3iNiP2cVUL36N7Z6dHNPsOOO5avrkup/FsaMJZACRDSTyo8GpVLguokg7TNQC7Ne0EEe2Sy4fUmGsKWXsCbEc2rL2We+vfrMBXPoXsU4sexbISJ2Iq4mrnikEGxquua350koODkS30O/Gg1sJThyHRE30xHeDdy18s8ScdziKcwvlKxTTFyRsihNAPAcAEFnRuEI4P+rUgGR4dz74/QpUiicKZCFSssipXS6Jq5WGwEKJeuYwYJwrRNEQATFPHakc7361ZIgJ0Akm+X8kl+9L+bxh6wrn69rVE3MI5AiOAuMFK0ABEVgEQJBABJIRQdWqJEAkUyLHLEF8eqIarP8n83f91bOqfvr2lTsJt+4Wk8plUh4MNahUDY+IIrAagYFStwjKgfYMxqf87qTeu4poR2yP45n1guqLLC16bTG1q300MC2YKTG/c2XrnyoeTAozR0tyfLhMfcXZSPr61M6xsRKRGSS2CspdQKoHDhbX6vmx8b6rqcOONzaqmd3wEFw+NHvnZmMet0zz9SmGsf05t8sG2rDhBEdunvlR+Ix/qq1IOOEOJILTYhIAPE0CUTye4aDVafd0PNklKSZVcBU4WcyinKhYMbaLrzaI7wLzp3nROYKhJk4L4qespAf/eKqh7/V1ga75/bl1zY1xu4olsd9fwjghCAEEoLACZCKK132zbY9feWLT//wpr72dlDHYbCgx60CIuHv/rPWZU0x/mZM64tBAKwAEcIQACaAGcVS+VcvzsG7Tr+1Z7j/rgu/09zofWA475eJEEvGFHkxrnj9AmsFIwVjG1JKDY35a3/9k54rMp1ZIeo4bE6IjkfhD1y98tJaj3/uMTUEvjFCIAIRwrRgKE4nApDVCS9WKJRur/lpz/v3fG3FgpoT1aaaBm9uecTAN+5Z5/A7E7g9BKlVipZqzecmYwxOKvQPyV+c0Lb+62vXpvVll3WbV7UCJAtGB2T321a+9oSU3qhJmn1jDTNp+AISAIloJ0RaAIgQKK28vO+/peEnPb/s/+6q1TXzdbowaNb/7uTYA1MFu/d7rStjtbH/kUrp60sl2/vwsLdwzQ3dZRxmdEzH2ep3xatWrk0kvLQJAkNMGiWBm08wSwjSzOCCwFvngIIADDgR5ymGgewY4mDV3B8+uit6zxcyFyXVSKF1rCyvUezyg77tWb7uyRcBYO/3L7o8VUN3jhWCm+e+Z+PP5DDZ0eMiEJN0WlMuZ4avXHldIumlTTkwpFiTLwhaGMFKhjBABnBNBNUA8AgABTCIjXVOa/WaukCvz191wa2s2LDFCg232nqxk3U5AIShFQ89/4ZzfzSYkr854b0bfr39m+e93qXUfADAlpbj1wZE6cEZAh8SAFsyLd4iW7MlHtOnB84J+2B7GuD/iQJ8ADYUOBUFiXts+BxXTCcBzol4igmq4oQ6AE4w5hvZPVh2qNT+NGiFgrV9QzA3Ll279WfHfSAmCGswiSBRsmTK6lcEyMk29bZ4XC8y1jp2YKkBghUMBJGQBYgB+ikBjYXKGFenAExExoozvjGBb0wQGGOcc5qJiKEEYCOQft8YEZrbIN6/P37JkrdGMcZxqYCQAoO8cMfypZu+cUnTtEpYs8YBQJz4RgAiBCAQmBaC1BFgKoLWBO4T6CccJDa900gEJiJNIE1EGgAzU+g6Vf6FiXTJiXUgrmF1e8/qM0/K5HIue5iy5GM9NfiHW1obahJe98J58usnvr26Du2g6G/ZLJg6Otz2K1eeohlpsY7IgiUFmNMoXP00AbbeIy58jvfvtdOUPUiYCCEkVJQqW2saPdVc58U+TYCsSaePLwV0tacVEaSuQb+5sUY119epC5pT5tPUAYeutAKA9q7wpOtJLvc8nTQQywZkTyZITZg/JACIAbzdgbc7IDaT8GXGJiMCQJi89ZiIR60VEmp77Jxzai7r7jaHQ1UfswpYsya895R3IoNcqRA4T+s3hn/sDt29eWEFmia6vALzAgbsqRTtolCsAnhPuElyln2ET9PuAxFgEkc38Wf2HRBnLKA6fxkA5DKHLs9j1wZUyvsC4zYGxrFicuIm5CYAUS5n16bTWkEuJCcQC3YJgjuBQ6+HAPEA3uvAuwXwqJrk3A/oTCjISXibIKYn/adNKIbHfCYAzO1NHz87gNpyVrLgf3nygfX5ov0P78QaLWJDt68rrZANpbZkzvBpzPRaJwJyRK4RQAqgCH4YUM8LKKCDBgiqOE0kBGcFzk67bSCgMF8GmgsAa447N7Qd0tEB1zfK1+Z3lb9UGKVvRhDUVcF/z+llntbawlkSkJxAEEXjqEK+QO0UiJ4G5ulAihAY60LKYvzlso/dEBF1XKYko8Dr7BsfGAHw2ernJV05AUXngAkwoZV0TTwhIw3wXoCGI7+fDrqLlwAQEQIjU3RF+5gMDXX81IYKQjdTOjMqEpMIqLr/dpIBZl4CkbAzSwtcvSBi54UB7pMqd1T243dS1W3CDvjWVRLK079MADjCAAB0HQ87gCLHu5KxEkSdJVPo3lzOVXiIxaGGQJIEJEWAq4jaAdznquCDcEDnpyqLb53Aj5xLmvL60B5zYB0suRcAYM28efJHq4CocuHZ29KJ+pS7R7Hc25i5/0sTrPEUDwiQTW9Z1kQip8IJICCpASQe8j5EAAKABgGpph3G4YcqLFLlWZq8QZgIQWBhrFRHwpPkr4i4YJ1vfPNsZVHIMQ9BIhOR7KRjbRhc1SbL1zfPj7+hoTH2xcG7L/yPX351URySnfyabJYAYB6nTlVMTTasniWpi7BeQvazAPBYNekm0wReNAXXJ7JmpcDBiey7+itvECOGE3lhKLFgx+HmA/iVMKxEkGqMr+Z0FKnr8nuLe/v7itsa56fetuLE+V8i6nDIZca/a1dXFwNAirFYeUwCsXACV08TZ6QInBeQLxPPyYyLosoUEMCh9S8GNtxJMom3q1Cw4mJMAOSRy7q7jYSE3LGtgLXZtH7sjlXzNt7SmqK2nKWJQJWIOlwmA0WMMwM/+L2D+ykCuJhWH3nxjktPi+KCan9bsVkWSiiMgF19lbFkAQ24MCDD5MU+KdKKIL5q+RIBgXUoBa4CP1RNKVUJT+CI7gWArt7Dq5Y+KgqQteEwi2XL7P9eMtd76ow5sSfyP77k/zx7WzohAoqCqpYWiLPWB2FuAP1fxYKjujhizKXQ6VxTIbwqxo6Jz4OTkLjzAKkjkKtAjQh4cIq7KVOQR6YlH8AEFMsWzk3vPQkgRKRGrA0su9+EocnhVUsf1R3gAnlae6rROpxc16A/Xhsv3UEEQXsW0plRHR1wBDxWU5c4rSjquVLJPkVxJVp5zVMpiM5MS4wJ58AJyBBJkiC1BFgBMUBlgIcwEZQdBPcWxbZOgNFiBD80jfckLqWIfCc9S7u3bsuGNRbHsAIu67aSBQ/17vm3/r7S+sbGhMoPBjihKZnpz126OpwkskUBQOD0PydOiOt6VW611s8hrigQejbEfiDaLZea1BlK8UIrIuTAroGAOEAu9HpoWEAjUxIv2B8LKuPwU/YtyoGtAp59XWWPCFZcZ9jJmuZjOhAjQNAOOeOj28rbS4W3jo6abyitnrfAkLHmTADA3LlOJMvz33P//x18buS7HvAPTrxthf5ycWiktA4A1rR3W3SlWQCqIblUeYoFYkkAN5cgTKGjowmqFxPcPx2kE1xRwEjRVjI709eJMpMaDEwx8FUOANq7D79Zg4+m9yMAnX/D74bqrlr3keHesZbdvWOLun/84B0AQJd1G6IOJwJuvmbDB4X1P5PCquER9+Gzbu7ZK9ksE0Ewb54QIJr4zZWAi+ABbn7I/wsRyArULjdeerJ/DUww/RH1MFa24BleQiK2VjFZcfec+9vHd0gmozpw+JVx+mhHuVHrP7XlCgAK0yjKhXMV1v/txltaU8tv7imEeeEOF+H/titXzfPIpcU6UEDsGgBpJpANz4jyIQcEPcX1nyH3FVENzMBIMYC1AlVxRSdHywIhcOAEltTX8cfYI0YEobacFQFls2CJblWBVhQnLL+5pxDlhQEAYQIeCzz3Fh336i3EsgXZBQSJhwoQDajtAipGZ0eTaXxBVW6r4hZJ6PkERpAvGHAVnzeJfRDYWqVoxNoNS9Y9vk4AjmpQ//jIuFyG29sh1AE3XvXQmVEiWR7PB2DKhJE1a5wAUNZ9YDxp7AnswjBzIgywAfSz4WNMh+M0xfzSeJ4X+YKBsZjR+EYEhrH0JQDS9RKM7yvKBUk2y9TWYQFg+50rT0kkVe3oSGw3teWGqkvLJ/E/mYxCR4fre8cFrZ5Sq52xjiyUm0Nw8xjwQx5I7XCgfgG8yd4P7ecREyGwgnwhAM9QfCQCW6MVD/rmkdwDm+8Jv+Ph1YO+ogoIZ6d1uL13XXxVMu4+ZoycJ4LkvAbbV/j31fcN5YO/p+sf3jjdfB0CpOjpv1KeYmMCwxZsT1NAjICigCDQT8oBTeL421Y+gAkYGgtgHaCmws8E9wAmkIG0dwCufWtGTTeA6ZiGoHB6IFzfDy76wpwm/eO4py4mohoIGOLmxzVnTjgh8dCeuy++PoKkaMcgl3N9b19+pqc4Y40VOChXWyk/8QFJAGo3oHZUVr+rzspXefsR71Al/FLgMFK0YEWT/2/8e4ut10oNGdu9bP2Wn3dW9R/80ewA6cwoog67+87WG0+YG/t8fsgvSXj+ChCUA7ECibFWZRD+AGCi3nLrViLAjWlqV6xigTVWGahgqQrLT0ph9bPeHKYPJ1ZuFdxMQylTxcXpHwngRKCIxgVPE5y/MAG+EycKH592Qm5nhqM5QdSWc4dCyh09CNqSExHQ7tvxh0Lef7q+NrZYrMAYB2aCirEqjvm7e/sL733tBx65X7JZpo4OF9X8979jxapETLeZwDgWKKkhmDND7EecoJ514O0I4cgdOOUoABQThkYDFMsWSs0wT8yKbYgp3ReYb529bnNPdffNeBvUS2hToqNeakiQjX/b2nDmotj7BfQm6+Q1immICPdu31v+RsvNPS9GvVcCEDIZziGHt7sVD8VjXqtxxnIJKljBCM5TQDnMYcbvsaD8/qkHmVRYBQTGYWd/CS7s4JiG8hEXI4Jxbu9gwV/S2vP7gXYAHYhiFUg2g9jHMq1XiBdbCOc9/eKg2XDWjQ+MHmxuQB/tGECyYPpMzzCAr1Zuk3jJypRZO+7353Jm9KoLPxNPeq2B71u2pNwcwJzFoJJAEgTvQQceCO3ATAZYpll1e/MBjAsDMJmmaoUELqlY7w6Cjy/v+f1eyWRURy6kxYngdn5/1VmNSffDZJzPdcJQSUbRyhsIuPdg+wXoaA29w5acRF2LIiB0pRXWrHEV+qHye7eNPJ9oq/dever85hg2kBPlRJgCkH85w50cSox3CuL/z01fdjKdAgTQTBgY9bF3JJiIeKcIxAlsk6fUQGB+eua6x6+Mvk8Ufuy6tTVZ2xx7uL5OtwwN++XGei/eP+zfv/uJ0TcswVZzsOPL+OU3vGHkWwm2osmzEnE/FftY+T2URRZgtLTInnRLbSPZHyhQzEGIfZA9g+BODclfKgDeegc5CLyPHigmjJUN+kcDcCT8yQUREIFLMPGodb1lT/67ANReyffmcpnw+9cmV9SmvBbfFyRiOj46an41Gti2pR1b/fZjyQY8/+3zT/Lq1eKEUYPN73lo00HN3U+nFXV3m8I7Wn+UTMSvDpy1ypJyDYLymxWgQpHGfu2gdggkXmHj6QC4D8BYhx0D5TDZwvsGaxIm00zKY73XD9627P4t98gUt1MA2tKZ8U6kXYtNjE5F2e2e3/bAY9V27hVVQOQdDNy96vPJGH0cQENgnPUUbxgz7mNzMhsejoZfT9tu1N1txq5e8fepuPfJoGwME2kCUHoTw80NxeQ94KC3Sth4J7T/fMsE24xd/SUUjZvkclbXaTkRMyem9Yul4MtL12/+1Np0Wl/WfeCIN4KmQx1fwC9H+pE64PbeveovmxamvgCRhrLvUJvUKubRxda6RiJIOMp3ymtbWz3q7jaj77zoU6lk/JPWWEOKNJUF/grAzQsto/eog/eEAAk6sPAjAoeA3qEyioHbh26Iih6ciG30lN7rB1259Zs/szad1mu6u+3+KJWIv4qKDV5xNzRaCS/+28qzG2r15+DkCuvEU4xH+obN5177gY0PTB0jUA07I1et+FhtIvYVZ60RhuKiULAUKK8IXUXvMYHeKEB8X0evmjme6nL25X0Mj5nQ6NK+bQBOxKU0s2/d9tGyrFj20ObedoCquf5obD0AUAde8sC+o2IDXui8qLlJka67+sHe6WY4RP29BEj+yhWfr0t4X7DWWihiLoPMIqB8caXDpUfgPQpIXCYi3ahya9qa/5Bo6x/xMThmwNNlWYRCf5+JmDE2aMrpc9c9+UhnBqoth/GAC0syNNWtlCMwuI9e1pFg7VlEV44Id0aWqq8kEeF9Np3Wn55X+pekp24ygbUgMJdBdhHBXxMm2vWDUoX5VWQCTbRKTlUAM6E/Hwp/qrtZtapFA04z8ZCzbz3nvs2/rMb96qtfPPqP5zYuOiV2sqV4sfGd9z9TZXRxzI4qmM44RREu5XJ24L+dv7CmNnF7LK7S1g8MAE1jgF0MlC9n0Kggdl+FZohPcDwyXZVstfCJsHfEx1D1yqfJ2RUBRAlsrWLda4Ibl63b8p2Nra3e8p6eoNqj2fbd8xbPr099jkT+1DqZz8xlpfjJUjm4pfndD32zulzy2KYiqrAeAIaubM2kPP11T+t51hlDzJoKDsESgn8pQT0r8O63oBGCVCoecIDlFsm4b7iMfNFWrXyaZCkEIkpg67TSveXgE0vXb/7KJOFXepP33Nl6eX3KuyuZ8uYUClGtqCARY3hxhfxo8NOB0eINr33/74YPxwuioyX4rnRaRdv6uT9tPXFBLb4Y194NECCAs8qSAgjBxQyzGNC/tdCbwgtSUIVeFtr/1+VKRXPvsI/RUij8qkTn+E8nIgy4ek+pvWXzmZb7H/+7CA4ncu/Ac99Lx5tq/KcaGmOvGewvFYnJIwKJExHANtV68XzJ9g0W/XMXvq9n9zGnAMmC0ZXm6MR++aZF8XRd840x8Oe0VgsCP3AQEAcgNBH8S0MmzVvvgH4J63yq3BupEuLUs1Qc8vq9Qz7KFYZVpsl/ORFRRFKnmQcC+4mz79v0lSnCn9Sd33/XJSuTCXwnleQlMGGxLhMBijA65j8yMGbaFr6/5w9TnYsjpgDJgrG14rNHNfnTIIAA1A5QeyZD6O0ldHeP137ufGtrqiGurokBf+XF9FIYi8CJJSJFVmBPZbjXMdTzDrzNhdVsXlTRIJMwn6rdTRrvcsdIMUBfPgiZaJ6u9J/CwRxEHGPGiLEfPnvdpn+dKvzqSDZ6/LNsa2rN0vh7GbiiJG5OQvFeK/jPf7h76Acdua3+4Qr/gAqY6Y0nKQUAWiaItuqj/+oVSxLgjEfyPs9Tp8MKAmMtiJgr4wllXmVc3nYBBRIymoKJkTIzdFEQQhbTWkH/SIDhQrWx3fdcnBObVEoBUsobd+3S+x//0UzCHy8MoA53IOG+FOHvVwGRVe99y3mL4zWJs0zZ9I+Kfe4TP3t0T25yzXHodqbT+sZkcUFjyp2lFV3C4CtIZKUX0xrGITDOVog3Hv/gSt8WlSUcH1DlR8g+9fwTxldVoH2sZNA/EsA3E5TytOfiYOo9pYvObh8s22sueHDLA9PBDgDsuH3FnFOuf7i/2gUdZ2v75gm25ARLMtS1pZfWdEzs8iOqgIh8Grpq+btqYvp2TRyHcyhZNyaCnQ6yE8CAFSp5TDUi0kSQk4nopITmFFiFfK6xcJDwSkPjwDBlzEk0Pkz27WKRfZKHIdb7RjA44mO0aCFE4cunJ+IcCaQpplXeuK7dpbH3rd7w9M6p/E4UUO2+88K3K4UrapLx0wbywefDC7DNfBW8ly8nXMF6D/Rp7al4UAp8J+TFmGuY6QwQnTFRVC8TBLoT+MY5wDkSEIiYQBozRO1ClVytO3Acoxiw1qE/b5EvGFgn45AzuYItNAwiMDEmHVOEQd/842fv2/TJHGAri2vyyq/knlPJ2JfLgf2xb2TngpMTj+y4fcXbiDruORLTEQ9tB0SXbfqTc39zSmN8jaiwHt66MHCHQFBtqHh8pkWl3mCGTqD9Ninu24lLFQVZ6zBSMMgXLAI7RfBT/H8nYT1Eg1aqYO2LRWP/vGX9lp9ETsLUOs4Iam+5qdV71xsTz8Zjqv6xZ8qLly7UXYrl1B17Rs5afNPjO9uzL2064qGxoRUDO1qWfxoaCrhv0HeFshVFIMXM4ewi0iDSTKRIoMLGngmvUWTanubpMbpibKXKn2cCgsBhIO9jx94y+kcMjJte+BXBixMxCcVc7yk1Ym3uxXJxRcv6LT9Zm05rquRyKz7+PguvabDHichwol7VLZqPjw6PlD+VnJuomVOXupEAaV+TflmSV9O+KeVyVrJZXrZ+08/3lIMvxix5e/rLbvdA2Y0VAwgEzBVjGJEwU2+Y/umpvVYRVcwc3hvrkC8EeHGgjJ0DZQyMGlhBKPiKfziF9RSBGEWgJk9rK/LMkG+vWdS9qW31hqd3SiYTBYBRBeIk2pgQ1h+15WCtsY+iEEhM0UetoFjY4+dZ6SsAzHgpwpetMCsqCVm6fvPn+v3gf9V7SplAePdg2ezqL2FvPjSCYWgeYrTiidVLU2/hdbegmMIylIrAxQlKvsPgqMHuwTJ2DvjozRuM+Q4CmnnFAyIihgnU6GnNhJFh337xuUG0nrVu092SzXJUTT21H2/r11bMqeapcpUKt5JvvzI6Fkh9rZdKxfTNhZK8AJHmaGzCUbMB03lEWy5e2lYb46+nWM0d9I1zAiGC0kzwFCGmCZ5iaEVgReNKqD7z0DwLjAtnMARGwlvY5xUm2Q9ANwjEkcAxk67TCmPGla3IncO++bvWDVu3TZ2cO+5wZUFdSPO5LaUfQGTpLh49b0lmaxBRS5G3s/uO5TfNaUreYi3ABH+0aLqbr3nwjXKErhlzyBkxyuWsZDJqyfrNnS/4Znk+sHclKzhLBDFWbClwki9Y9I8G2DPs48XBMnYNhhCya8Cv3Jexe7CMPcNhNcJQwaLgOwSVEmjFNLPwBQ4iRiAuycyNntIkMjxqzb8WjN+66L5NH2rdsHWbZMLW16llg2uzaUUdcOe2BJ9qak5kapOxs5v9hosq5Y8TQVdnRi24buOtvSPujcbK/V4cscDiXgDAEbpmzGFzQdWrassly96QZPqMZro8wYwx62CcWCKIUNQUtG+lDc1kj/dtmJMQnCAAqTgTJZkQiKAs7gkRfL9o7Z1L1299Ifpu7bmcTNepEjETj2czsdcs2/Wkp2lhTAO9+fK7T3zPw51TV3a1y7nzzosuGCzhuaUf2jBwqMn2l4WME4CQzRJ1hIHJU5cue32M8UEBvSWl1BwCUBaHshOIiK2aADAZkKjaeYeQTPRKExF7RBRngiZGyTmUrX0ekP/yrfxoXTmx9uaIMs5kFHI52V+HYiS4R29LN55Wa7bFPW4EoIbyxWUnXrdx83RUQmdnRmUOcA3IV/QCDp0ZqExuon7/sVXnzEt5crkC3gRglQNOr9OaFEXjN6UyO1sm1cxySAeBEW4bB6BoHay4PgCPQ7DOd65rrJT47fKensLEVIO07urudgfbmxU1eA8vuXhjw2tqzh98ofjd5rZ1HzwQroecUIe8nIp4SbjWmYHKIINqzO1saYmd14xFWqklTuRsJ3Q6gJMAzBWSpAMlKuRCicAliPQTaLcTec4JnmLntvqKt51z/+ODUyEwitIPlX+JBL33hxdf5yXU65/eM/bh1pt6zOHw9zhWh6uuTae1HHiAqbpt4cLEbQsXJjIhFbe/9+S16bTuzEyZKTF7HMTApWwoPEmn9dp0WkcQMBM8SCajov/tzOBlE/jUQVA4NuYjHd3Pk8kfLLNLdvaYPV7Nx/8HPOCFyB0ITpYAAAAASUVORK5CYII=" width="46" height="46" alt=""><span class="gtext">SEEDS</span></h1>
+  <p class="tag">Sample size and power, made visual.</p>
+  <p>Find how many participants a study needs, how much power it has, or the smallest effect it can detect.</p>
+  <nav class="tests" aria-label="Statistical test" id="tests"></nav>
+  <div class="helpbar"><button type="button" class="btn ghost" id="help-open">Not sure which test? Help me choose</button></div>
+</header>
+
+<style>
+.wrap{max-width:1180px;margin:0 auto;padding:12px 20px 40px;display:grid;grid-template-columns:minmax(300px,380px) minmax(0,1fr);gap:20px;align-items:start}
+@media (max-width:900px){.wrap{grid-template-columns:minmax(0,1fr)}}
+.card{background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:20px;box-shadow:var(--shadow)}
+.modes{display:grid;grid-template-columns:repeat(3,1fr);gap:4px;background:var(--field);padding:4px;border-radius:10px;margin-bottom:18px}
+.modes button{border:0;background:transparent;padding:8px 6px;border-radius:7px;cursor:pointer;font-weight:500;font-size:.9rem}
+.modes button[aria-selected="true"]{background:var(--surface);box-shadow:0 1px 4px rgba(120,40,20,.22);font-weight:600}
+.field{display:grid;gap:6px;margin-bottom:16px}
+.field[hidden]{display:none}
+.field label,.field .lab{font-weight:600;font-size:.92rem;display:flex;align-items:center;gap:8px}
+.field input[type=number],.field input[type=text]{width:100%;border:1px solid var(--line);background:var(--field);border-radius:9px;padding:10px 12px;font-size:1.05rem}
+.field input[aria-invalid="true"]{border-color:var(--danger)}
+.err{color:var(--danger);font-size:.85rem;min-height:0;margin:0}
+.seg{display:grid;grid-template-columns:1fr 1fr;gap:4px;background:var(--field);padding:4px;border-radius:10px}
+.seg button{border:0;background:transparent;padding:8px;border-radius:7px;cursor:pointer;font-weight:500}
+.seg button[aria-pressed="true"]{background:var(--surface);box-shadow:0 1px 4px rgba(120,40,20,.22);font-weight:600}
+.chips{display:flex;gap:6px;flex-wrap:wrap}
+.chips button{border:1px solid var(--line);background:transparent;border-radius:999px;padding:3px 10px;font-size:.82rem;cursor:pointer;color:var(--muted)}
+.chips button:hover{border-color:var(--orange);color:var(--ink)}
+.tip{display:inline-grid;place-items:center;width:18px;height:18px;border-radius:50%;border:1px solid var(--muted);color:var(--muted);font-size:.7rem;font-weight:700;cursor:help;position:relative;flex:none}
+.tip::after{content:attr(data-tip);position:absolute;left:50%;bottom:calc(100% + 8px);transform:translateX(-50%);width:max-content;max-width:min(270px,70vw);background:var(--ink);color:var(--bg);padding:8px 10px;border-radius:8px;font-size:.8rem;font-weight:400;line-height:1.4;opacity:0;pointer-events:none;z-index:5;text-align:left}
+.tip:hover::after,.tip:focus-visible::after{opacity:1}
+details.helper{border-top:1px solid var(--line);padding-top:14px;margin-top:6px}
+details.helper summary{cursor:pointer;font-weight:600;font-size:.92rem}
+.helper .grid2{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:12px 0}
+.helper .grid2 .field{margin:0}
+.helper .grid1{display:grid;gap:10px;margin:12px 0}
+.helper .grid1 .field{margin:0}
+.helper .out{display:flex;align-items:center;justify-content:space-between;gap:10px}
+.btn{border:0;background:var(--btn);color:#fff;border-radius:9px;padding:8px 14px;font-weight:600;cursor:pointer}
+.btn.ghost{background:transparent;color:var(--ink);border:1px solid var(--line)}
+.btn.ghost:hover{border-color:var(--orange)}
+.helpbar{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin-top:6px}
+.helpbar .btn{display:inline-flex;align-items:center;gap:8px}
+dialog.assist{border:1px solid var(--line);border-radius:16px;background:var(--surface);color:var(--ink);padding:0;width:min(560px,calc(100vw - 32px));box-shadow:0 24px 60px rgba(120,30,15,.28)}
+dialog.assist::backdrop{background:rgba(40,16,10,.45)}
+.as-in{padding:24px;display:grid;gap:16px}
+.as-top{display:flex;justify-content:space-between;align-items:center;gap:12px}
+.as-step{color:var(--muted);font-size:.85rem}
+.as-x{border:0;background:transparent;font-size:1.5rem;line-height:1;cursor:pointer;color:var(--muted);padding:2px 8px;border-radius:8px}
+.as-x:hover{color:var(--ink)}
+.as-q{font:700 1.4rem/1.25 var(--display)}
+.as-hint{margin:-6px 0 0;color:var(--muted)}
+.as-opts{display:grid;gap:10px}
+.as-opt{text-align:left;border:1px solid var(--line);background:var(--field);border-radius:12px;padding:12px 14px;cursor:pointer}
+.as-opt:hover,.as-opt:focus-visible{border-color:var(--orange)}
+.as-opt b{display:block;font-weight:600}
+.as-opt span{color:var(--muted);font-size:.9rem}
+.as-res{border-radius:12px;padding:16px;background:var(--wash),var(--field);border:1px solid var(--line)}
+.as-res h3{font-size:1.5rem}
+.as-res p{margin:8px 0 0}
+.as-res .note{color:var(--muted);font-size:.9rem}
+.as-act{display:flex;gap:10px;flex-wrap:wrap;justify-content:space-between}
+</style>
+<main class="wrap">
+  <section class="card" aria-label="Parameters">
+    <div class="modes" role="tablist" aria-label="What to calculate">
+      <button role="tab" id="mode-n" aria-selected="true">Sample size</button>
+      <button role="tab" id="mode-power" aria-selected="false">Power</button>
+      <button role="tab" id="mode-effect" aria-selected="false">Effect size</button>
+    </div>
+    <div id="fields"></div>
+    <div id="helpers"></div>
+  </section>
+
+  <div style="display:grid;gap:20px;min-width:0">
+    <section class="card result" aria-live="polite" aria-label="Result">
+      <p class="kicker" id="res-kicker"></p>
+      <div class="hero"><span class="big num gtext" id="res-big"></span><span class="unit" id="res-unit"></span></div>
+      <p class="sub" id="res-sub"></p>
+      <div class="gauge" id="gauge" role="img" aria-label="Power gauge"></div>
+      <div class="dots" id="dots" aria-hidden="true"></div>
+      <p class="dotnote" id="dotnote"></p>
+      <p class="err" id="res-err" role="alert"></p>
+    </section>
+
+    <section class="card" aria-label="Power curve">
+      <div class="chart-head"><h2 id="chart-title">Power curve</h2><span id="chart-sub"></span><button class="btn ghost" id="dl-chart" type="button">Download PNG</button></div>
+      <div class="chart" id="chart"></div>
+    </section>
+
+    <section class="card" aria-label="Text for your methods section">
+      <div class="chart-head"><h2>Text for your methods section</h2><button class="btn ghost" id="copy" type="button">Copy</button></div>
+      <p id="report" class="report"></p>
+      <p class="copy-note" id="copy-note" role="status"></p>
+    </section>
+
+    <section class="card" aria-label="How it is calculated">
+      <details class="how">
+        <summary>How this is calculated</summary>
+        <p id="how-1"></p>
+        <p>The engine was checked against G*Power and against reference values computed with scipy, to a precision better than 1e-9 on power.</p>
+      </details>
+    </section>
+  </div>
+</main>
+
+<style>
+.result{padding:24px;position:relative;overflow:hidden;isolation:isolate}
+.result::before{content:"";position:absolute;inset:0;background:var(--wash);z-index:-1}
+.kicker{margin:0;color:var(--muted);font-weight:500}
+.hero{display:flex;align-items:baseline;gap:14px;flex-wrap:wrap;margin-top:2px}
+.big{font:800 clamp(3.6rem,10vw,6.6rem)/1.05 var(--display);letter-spacing:-.035em}
+.unit{font:600 1.25rem/1.2 var(--display)}
+.sub{margin:8px 0 18px;color:var(--muted);max-width:56ch}
+.gauge{margin:0 0 22px;max-width:560px}
+.gauge .bar{position:relative;height:12px;border-radius:6px;background:linear-gradient(90deg,#F6D06A 0%,#EFAD2A 30%,#E4572E 60%,#C42B1C 82%,#8E1B12 100%)}
+.gauge .cut{position:absolute;top:0;bottom:0;width:2px;background:var(--surface);transform:translateX(-1px)}
+.gauge .pin{position:absolute;top:-8px;width:0;height:0;border-left:7px solid transparent;border-right:7px solid transparent;border-top:9px solid var(--ink);transform:translateX(-50%)}
+.gauge .ticks{position:relative;height:18px;margin-top:5px;font-size:.78rem;color:var(--muted)}
+.gauge .ticks span{position:absolute;transform:translateX(-50%)}
+.gauge .ticks span:first-child{transform:none}.gauge .ticks span:last-child{transform:translateX(-100%)}
+@media (max-width:560px){.gauge .ticks span.hide-sm{display:none}}
+.gauge .verdict{margin:6px 0 0;font-weight:600;font-size:.95rem}
+.dots{display:flex;gap:26px;flex-wrap:wrap;align-items:flex-end}
+.grp{display:grid;gap:8px}
+.grp .set{display:grid;grid-auto-rows:14px;justify-items:center;align-items:center}
+.grp span{font-size:.82rem;color:var(--muted)}
+.dot{width:7px;height:11px;border-radius:50%;display:block;transform:rotate(var(--r,0deg));background:linear-gradient(160deg,#E4572E,#A81E14)}
+.grp.g1 .dot{background:linear-gradient(160deg,#F7CB55,#E0900F)}
+.grp.g2 .dot{background:linear-gradient(160deg,#F28C52,#D9441F)}
+.grp.g3 .dot{background:linear-gradient(160deg,#9B2A1D,#5C0F0A)}
+.grp.g4 .dot{background:linear-gradient(160deg,#F6A98A,#E4572E)}
+.grp.g5 .dot{background:linear-gradient(160deg,#D8A33E,#9A6410)}
+.intro .dot{animation:pop .45s both;animation-delay:calc(var(--i) * 4ms)}
+@keyframes pop{from{transform:rotate(var(--r,0deg)) scale(0);opacity:0}to{transform:rotate(var(--r,0deg)) scale(1);opacity:1}}
+.dotnote{margin:10px 0 0;font-size:.82rem;color:var(--muted);min-height:1.2em}
+.chart-head{display:flex;justify-content:space-between;align-items:baseline;gap:12px;flex-wrap:wrap;margin-bottom:10px}
+.chart-head h2{font-size:1.15rem;font-weight:600}
+.chart-head span{color:var(--muted);font-size:.88rem;margin-right:auto;margin-left:14px}
+.chart{position:relative;width:100%}
+.chart svg{display:block;width:100%;height:auto;overflow:visible}
+.chart .ax{stroke:var(--line);stroke-width:1}
+.chart .grid{stroke:var(--line);stroke-width:1;stroke-dasharray:2 4}
+.chart text{fill:var(--muted);font:12px var(--body)}
+.chart .line{fill:none;stroke-width:3;stroke-linejoin:round;stroke-linecap:round}
+.chart .target{stroke:var(--signal);stroke-width:1.6;stroke-dasharray:6 5}
+.chart .targetlab{fill:var(--ink);font-weight:600}
+.chart .halo{fill:var(--accent);opacity:.2}
+.chart .pt{fill:var(--accent);stroke:var(--surface);stroke-width:2.5}
+.chart .ptlab{fill:var(--ink);font-weight:600}
+.chart .cross{stroke:var(--muted);stroke-width:1;stroke-dasharray:3 3}
+.chart .hv{fill:var(--surface);stroke:var(--accent);stroke-width:2.5}
+.tipbox{position:absolute;pointer-events:none;background:var(--ink);color:var(--bg);padding:6px 10px;border-radius:8px;font-size:.82rem;white-space:nowrap;transform:translate(-50%,-100%);opacity:0}
+.report{margin:0;font-size:1.02rem;max-width:68ch;line-height:1.6}
+.copy-note{margin:8px 0 0;color:var(--muted);font-size:.85rem;min-height:1.2em}
+details.how summary{cursor:pointer;font-weight:600}
+details.how p{color:var(--muted);max-width:68ch}
+.foot{max-width:1180px;margin:0 auto;padding:0 20px 36px;color:var(--muted);font-size:.85rem}
+</style>
+<dialog class="assist" id="assist" aria-labelledby="as-title"><div class="as-in" id="as-in"></div></dialog>
+<p class="foot"><span id="foot"></span> <a href="validation.html">How we check the results</a></p>
+
+<script>
+const Engine = (() => {
+// Statistical distributions, no dependencies.
+// Central: normal, t, F, chi-square. Non-central: t, F, chi-square.
+// Exact power of the Pearson correlation test (bivariate normal model).
+
+const EPS = 1e-15;
+const SQRT_2PI = Math.sqrt(2 * Math.PI);
+
+// ---------- special functions ----------
+
+const LANCZOS = [
+  0.99999999999980993, 676.5203681218851, -1259.1392167224028,
+  771.32342877765313, -176.61502916214059, 12.507343278686905,
+  -0.13857109526572012, 9.9843695780195716e-6, 1.5056327351493116e-7,
+];
+
+function lgamma(x) {
+  if (x < 0.5) return Math.log(Math.PI / Math.abs(Math.sin(Math.PI * x))) - lgamma(1 - x);
+  x -= 1;
+  let a = LANCZOS[0];
+  const t = x + 7.5;
+  for (let i = 1; i < 9; i++) a += LANCZOS[i] / (x + i);
+  return 0.5 * Math.log(2 * Math.PI) + (x + 0.5) * Math.log(t) - t + Math.log(a);
+}
+
+// Regularized lower incomplete gamma P(a, x)
+function pgamma(a, x) {
+  if (x <= 0) return 0;
+  if (!isFinite(x)) return 1;
+  const gln = lgamma(a);
+  if (x < a + 1) {
+    let ap = a, sum = 1 / a, del = sum;
+    for (let n = 0; n < 100000; n++) {
+      ap += 1; del *= x / ap; sum += del;
+      if (Math.abs(del) < Math.abs(sum) * EPS) break;
+    }
+    return sum * Math.exp(-x + a * Math.log(x) - gln);
+  }
+  return 1 - qgammaCF(a, x, gln);
+}
+// Regularized upper incomplete gamma Q(a, x)
+function qgamma(a, x) {
+  if (x <= 0) return 1;
+  if (!isFinite(x)) return 0;
+  const gln = lgamma(a);
+  if (x < a + 1) return 1 - pgamma(a, x);
+  return qgammaCF(a, x, gln);
+}
+function qgammaCF(a, x, gln) {
+  const FPMIN = 1e-300;
+  let b = x + 1 - a, c = 1 / FPMIN, d = 1 / b, h = d;
+  for (let i = 1; i < 100000; i++) {
+    const an = -i * (i - a);
+    b += 2;
+    d = an * d + b; if (Math.abs(d) < FPMIN) d = FPMIN;
+    c = b + an / c; if (Math.abs(c) < FPMIN) c = FPMIN;
+    d = 1 / d;
+    const del = d * c;
+    h *= del;
+    if (Math.abs(del - 1) < EPS) break;
+  }
+  return Math.exp(-x + a * Math.log(x) - gln) * h;
+}
+
+// Regularized incomplete beta I_x(a, b)
+function pbeta(x, a, b) {
+  if (x <= 0) return 0;
+  if (x >= 1) return 1;
+  const bt = Math.exp(lgamma(a + b) - lgamma(a) - lgamma(b) + a * Math.log(x) + b * Math.log1p(-x));
+  if (x < (a + 1) / (a + b + 2)) return bt * betacf(x, a, b) / a;
+  return 1 - bt * betacf(1 - x, b, a) / b;
+}
+function betacf(x, a, b) {
+  const FPMIN = 1e-300;
+  const qab = a + b, qap = a + 1, qam = a - 1;
+  let c = 1, d = 1 - qab * x / qap;
+  if (Math.abs(d) < FPMIN) d = FPMIN;
+  d = 1 / d;
+  let h = d;
+  for (let m = 1; m <= 100000; m++) {
+    const m2 = 2 * m;
+    let aa = m * (b - m) * x / ((qam + m2) * (a + m2));
+    d = 1 + aa * d; if (Math.abs(d) < FPMIN) d = FPMIN;
+    c = 1 + aa / c; if (Math.abs(c) < FPMIN) c = FPMIN;
+    d = 1 / d; h *= d * c;
+    aa = -(a + m) * (qab + m) * x / ((a + m2) * (qap + m2));
+    d = 1 + aa * d; if (Math.abs(d) < FPMIN) d = FPMIN;
+    c = 1 + aa / c; if (Math.abs(c) < FPMIN) c = FPMIN;
+    d = 1 / d;
+    const del = d * c;
+    h *= del;
+    if (Math.abs(del - 1) < EPS) break;
+  }
+  return h;
+}
+
+// ---------- normal ----------
+
+function pnorm(x) {
+  if (x === 0) return 0.5;
+  const p = 0.5 * qgamma(0.5, x * x / 2); // = P(Z > |x|)
+  return x > 0 ? 1 - p : p;
+}
+
+// ---------- central distributions ----------
+
+function pt(t, df) {
+  const x = df / (df + t * t);
+  const p = 0.5 * pbeta(x, df / 2, 0.5);
+  return t > 0 ? 1 - p : p;
+}
+function pf(x, d1, d2) { // lower tail
+  if (x <= 0) return 0;
+  return pbeta(d1 * x / (d1 * x + d2), d1 / 2, d2 / 2);
+}
+function pchisq(x, k) { return pgamma(k / 2, x / 2); }
+
+// Generic quantile by bisection on a monotone increasing cdf over [0, inf)
+function qpos(cdf, p) {
+  let lo = 0, hi = 1;
+  while (cdf(hi) < p) { lo = hi; hi *= 2; if (hi > 1e12) break; }
+  for (let i = 0; i < 200; i++) {
+    const mid = 0.5 * (lo + hi);
+    if (cdf(mid) < p) lo = mid; else hi = mid;
+    if (hi - lo < 1e-13 * Math.max(1, hi)) break;
+  }
+  return 0.5 * (lo + hi);
+}
+function qt(p, df) { // p > 0.5 only needed; handle symmetry
+  if (p === 0.5) return 0;
+  if (p < 0.5) return -qt(1 - p, df);
+  return qpos((t) => pt(t, df), p);
+}
+function qf(p, d1, d2) { return qpos((x) => pf(x, d1, d2), p); }
+function qchisq(p, k) { return qpos((x) => pchisq(x, k), p); }
+
+// ---------- non-central distributions ----------
+
+// Poisson weights, iterate from the mode outward. fn(j, weight) returns the term to sum.
+function poissonMixture(mu, fn) {
+  if (mu <= 0) return fn(0, 1);
+  const mode = Math.floor(mu);
+  const logw = (j) => -mu + j * Math.log(mu) - lgamma(j + 1);
+  let sum = 0;
+  for (let j = mode; j < mode + 100000; j++) {
+    const w = Math.exp(logw(j));
+    sum += w * fn(j);
+    if (w < 1e-18 && j > mu) break;
+  }
+  for (let j = mode - 1; j >= 0; j--) {
+    const w = Math.exp(logw(j));
+    sum += w * fn(j);
+    if (w < 1e-18) break;
+  }
+  return sum;
+}
+
+// P(X > x) for non-central chi-square (df k, non-centrality lambda)
+function sfNcChisq(x, k, lambda) {
+  return poissonMixture(lambda / 2, (j) => qgamma(k / 2 + j, x / 2));
+}
+
+// P(F' > x) for non-central F
+function sfNcF(x, d1, d2, lambda) {
+  const y = d2 / (d2 + d1 * x); // = 1 - d1 x/(d1 x + d2)
+  return poissonMixture(lambda / 2, (j) => pbeta(y, d2 / 2, d1 / 2 + j));
+}
+
+// P(T' <= t) for non-central t, algorithm AS 243 (Lenth, 1989), as used in R (pnt)
+function pnt(t, df, delta) {
+  let negdel = false, tt = t, del = delta;
+  if (t < 0) { negdel = true; tt = -t; del = -delta; }
+  let tnc;
+  const x = tt * tt / (tt * tt + df);
+  if (x > 0) {
+    const lambda = del * del;
+    let p = 0.5 * Math.exp(-0.5 * lambda);
+    let q = Math.sqrt(2 / Math.PI) * p * del;
+    let s = 0.5 - p;
+    let a = 0.5;
+    const b = 0.5 * df;
+    const rxb = Math.pow(1 - x, b);
+    const albeta = 0.5 * Math.log(Math.PI) + lgamma(b) - lgamma(0.5 + b);
+    let xodd = pbeta(x, a, b);
+    let godd = 2 * rxb * Math.exp(a * Math.log(x) - albeta);
+    let tnc0 = b * x;
+    let xeven = tnc0 < 1e-16 ? tnc0 : 1 - rxb;
+    let geven = tnc0 * rxb;
+    tnc = p * xodd + q * xeven;
+    for (let it = 1; it <= 10000; it++) {
+      a += 1;
+      xodd -= godd;
+      xeven -= geven;
+      godd *= x * (a + b - 1) / a;
+      geven *= x * (a + b - 0.5) / (a + 0.5);
+      p *= lambda / (2 * it);
+      q *= lambda / (2 * it + 1);
+      tnc += p * xodd + q * xeven;
+      s -= p;
+      if (s < -1e-10) break;
+      if (s >= 0) {
+        const errbd = 2 * s * (xodd - godd);
+        if (Math.abs(errbd) < 1e-12) break;
+      }
+    }
+  } else {
+    tnc = 0;
+  }
+  tnc += pnorm(-del);
+  tnc = Math.min(tnc, 1);
+  return negdel ? 1 - tnc : tnc;
+}
+function sfNcT(t, df, delta) { return 1 - pnt(t, df, delta); }
+
+// ---------- exact power of the correlation test (bivariate normal model) ----------
+
+function hyp2f1Half(c, x) { // 2F1(1/2, 1/2; c; x)
+  let term = 1, sum = 1;
+  for (let k = 0; k < 20000; k++) {
+    term *= ((k + 0.5) * (k + 0.5)) / ((k + c) * (k + 1)) * x;
+    sum += term;
+    if (Math.abs(term) < 1e-17 * Math.abs(sum)) break;
+  }
+  return sum;
+}
+// density of the sample correlation r, N observations, population correlation rho (Hotelling / Fisher)
+function densityR(r, N, rho) {
+  const logConst = Math.log(N - 2) + lgamma(N - 1) - lgamma(N - 0.5) - Math.log(SQRT_2PI);
+  const logd = logConst
+    + ((N - 1) / 2) * Math.log1p(-rho * rho)
+    + ((N - 4) / 2) * Math.log1p(-r * r)
+    - (N - 1.5) * Math.log1p(-rho * r);
+  if (logd < -700) return 0;
+  return Math.exp(logd) * hyp2f1Half(N - 0.5, (1 + rho * r) / 2);
+}
+// 8-point Gauss-Legendre nodes/weights on [-1, 1]
+const GL_X = [0.1834346424956498, 0.5255324099163290, 0.7966664774136267, 0.9602898564975363];
+const GL_W = [0.3626837833783620, 0.3137066458778873, 0.2223810344533745, 0.1012285362903763];
+function integrate(f, a, b, panels) {
+  const h = (b - a) / panels;
+  let total = 0;
+  for (let i = 0; i < panels; i++) {
+    const mid = a + (i + 0.5) * h, half = h / 2;
+    let s = 0;
+    for (let j = 0; j < 4; j++) {
+      s += GL_W[j] * (f(mid + half * GL_X[j]) + f(mid - half * GL_X[j]));
+    }
+    total += s * half;
+  }
+  return total;
+}
+// Power of the test of H0: rho = 0 against rho = r (exact distribution). Integrates in Fisher's z = atanh(r).
+function powerCorrelationExact(rho, N, alpha, twoSided) {
+  const tcrit = qt(1 - (twoSided ? alpha / 2 : alpha), N - 2);
+  const rcrit = tcrit / Math.sqrt(tcrit * tcrit + N - 2);
+  const zc = Math.atanh(rcrit);
+  const zr = Math.atanh(rho);
+  const sd = 1 / Math.sqrt(N - 3);
+  const dens = (z) => { const r = Math.tanh(z); return densityR(r, N, rho) * (1 - r * r); };
+  const upper = Math.max(Math.abs(zr), zc) + 14 * sd + 0.5;
+  const tail = (a, b) => (b <= a ? 0 : integrate(dens, a, b, Math.max(20, Math.ceil((b - a) / (0.35 * sd)))));
+  let p = tail(zc, upper);
+  if (twoSided) p += tail(-upper, -zc);
+  return Math.min(1, p);
+}
+
+// Power and sample size engine for the 7 tests of v1.
+// Every test is described by: how to compute power from its parameters, and which parameter is the sample size.
+
+
+// ---- power functions (one per test) ----
+
+function powerT(d, df, lambda, alpha, tails) {
+  if (tails === 2) {
+    const c = qt(1 - alpha / 2, df);
+    return (1 - pnt(c, df, lambda)) + pnt(-c, df, lambda);
+  }
+  const c = qt(1 - alpha, df);
+  return 1 - pnt(c, df, lambda);
+}
+
+const TESTS = {
+  // t test, 2 independent groups (equal sizes). n = size of EACH group.
+  ttestIndependent: {
+    label: 'Two independent groups (t test)',
+    sizeParam: 'n', effectParam: 'd', minSize: 2, effectRange: [1e-4, 10],
+    defaults: { alpha: 0.05, tails: 2 },
+    power: (p) => powerT(p.d, 2 * p.n - 2, Math.abs(p.d) * Math.sqrt(p.n / 2), p.alpha, p.tails),
+    total: (p, n) => 2 * n,
+  },
+  // t test, one sample or paired. n = total number of observations (or pairs).
+  ttestOneSample: {
+    label: 'One sample / paired (t test)',
+    sizeParam: 'n', effectParam: 'd', minSize: 2, effectRange: [1e-4, 10],
+    defaults: { alpha: 0.05, tails: 2 },
+    power: (p) => powerT(p.d, p.n - 1, Math.abs(p.d) * Math.sqrt(p.n), p.alpha, p.tails),
+    total: (p, n) => n,
+  },
+  // One-way ANOVA between subjects. n = size of EACH group.
+  anovaBetween: {
+    label: 'One-way ANOVA (between subjects)',
+    sizeParam: 'n', effectParam: 'f', minSize: 2, effectRange: [1e-4, 10],
+    defaults: { alpha: 0.05, k: 3 },
+    power: (p) => {
+      const N = p.n * p.k, d1 = p.k - 1, d2 = N - p.k;
+      return sfNcF(qf(1 - p.alpha, d1, d2), d1, d2, p.f * p.f * N);
+    },
+    total: (p, n) => n * p.k,
+  },
+  // Repeated measures ANOVA, one group, m measurements. n = number of participants.
+  anovaRepeated: {
+    label: 'Repeated measures ANOVA (one group)',
+    sizeParam: 'n', effectParam: 'f', minSize: 2, effectRange: [1e-4, 10],
+    defaults: { alpha: 0.05, m: 3, rho: 0.5, eps: 1 },
+    power: (p) => {
+      const d1 = (p.m - 1) * p.eps, d2 = (p.n - 1) * (p.m - 1) * p.eps;
+      const lambda = p.f * p.f * p.n * p.m * p.eps / (1 - p.rho);
+      return sfNcF(qf(1 - p.alpha, d1, d2), d1, d2, lambda);
+    },
+    total: (p, n) => n,
+  },
+  // Pearson correlation, exact distribution (bivariate normal model). n = total sample size.
+  correlation: {
+    label: 'Pearson correlation',
+    sizeParam: 'n', effectParam: 'r', minSize: 5, effectRange: [1e-3, 0.99],
+    defaults: { alpha: 0.05, tails: 2 },
+    power: (p) => powerCorrelationExact(Math.abs(p.r), p.n, p.alpha, p.tails === 2),
+    total: (p, n) => n,
+  },
+  // Multiple linear regression, R2 deviation from zero (fixed model). n = total sample size.
+  regression: {
+    label: 'Multiple linear regression (R2 deviation from zero)',
+    sizeParam: 'n', effectParam: 'f2', minSize: null, effectRange: [1e-4, 10],
+    defaults: { alpha: 0.05, p: 3 },
+    power: (p) => {
+      const d1 = p.p, d2 = p.n - p.p - 1;
+      return sfNcF(qf(1 - p.alpha, d1, d2), d1, d2, p.f2 * p.n);
+    },
+    total: (p, n) => n,
+  },
+  // Chi-square test (goodness of fit / independence). n = total sample size.
+  chisquare: {
+    label: 'Chi-square test',
+    sizeParam: 'n', effectParam: 'w', minSize: 2, effectRange: [1e-4, 5],
+    defaults: { alpha: 0.05, df: 2 },
+    power: (p) => sfNcChisq(qchisq(1 - p.alpha, p.df), p.df, p.w * p.w * p.n),
+    total: (p, n) => n,
+  },
+};
+
+function spec(test) {
+  const t = TESTS[test];
+  if (!t) throw new Error(`Unknown test: ${test}`);
+  return t;
+}
+function minSizeFor(test, params) {
+  const t = spec(test);
+  return t.minSize ?? (params.p + 2);
+}
+
+// ---- public API ----
+
+// Power for given parameters (sample size included in params).
+function power(test, params) {
+  const t = spec(test);
+  const p = { ...t.defaults, ...params };
+  return t.power(p);
+}
+
+// Smallest sample size reaching the target power. params = everything except the sample size.
+function solveN(test, params, target = 0.8, maxSize = 1e6) {
+  const t = spec(test);
+  const p = { ...t.defaults, ...params };
+  const f = (n) => t.power({ ...p, [t.sizeParam]: n });
+  let lo = minSizeFor(test, p);
+  if (f(lo) >= target) return finish(lo);
+  let hi = Math.max(lo * 2, 8);
+  while (f(hi) < target) {
+    lo = hi; hi *= 2;
+    if (hi > maxSize) throw new Error('Required sample size is too large (effect too small).');
+  }
+  while (hi - lo > 1) { // invariant: f(lo) < target <= f(hi)
+    const mid = Math.floor((lo + hi) / 2);
+    if (f(mid) >= target) hi = mid; else lo = mid;
+  }
+  return finish(hi);
+  function finish(n) {
+    // safety: make sure that n is minimal even if power is not perfectly monotone numerically
+    const min = minSizeFor(test, p);
+    while (n > min && f(n - 1) >= target) n--;
+    return { n, total: t.total(p, n), power: f(n) };
+  }
+}
+
+// Smallest detectable effect for a given sample size and target power. params must include the sample size.
+function solveEffect(test, params, target = 0.8) {
+  const t = spec(test);
+  const p = { ...t.defaults, ...params };
+  const f = (e) => t.power({ ...p, [t.effectParam]: e });
+  let [lo, hi] = t.effectRange;
+  if (f(hi) < target) throw new Error('Target power cannot be reached with this sample size.');
+  for (let i = 0; i < 200; i++) {
+    const mid = 0.5 * (lo + hi);
+    if (f(mid) < target) lo = mid; else hi = mid;
+    if (hi - lo < 1e-10) break;
+  }
+  return { effect: hi, power: f(hi) };
+}
+
+// Power curve: list of {n, total, power} for n from nMin to nMax.
+function curve(test, params, nMin, nMax, points = 40) {
+  const t = spec(test);
+  const p = { ...t.defaults, ...params };
+  const out = [];
+  const step = Math.max(1, Math.round((nMax - nMin) / (points - 1)));
+  for (let n = nMin; n <= nMax; n += step) {
+    out.push({ n, total: t.total(p, n), power: t.power({ ...p, [t.sizeParam]: n }) });
+  }
+  return out;
+}
+
+return { solveN, solveEffect, power, curve, TESTS };
+})();
+</script>
+<script>
+(function(){
+'use strict';
+const $ = (id) => document.getElementById(id);
+const esc = (s) => String(s).replace(/&/g,'&amp;').replace(/"/g,'&quot;').replace(/</g,'&lt;');
+
+// ---------------------------------------------------------------- test configuration
+const ALPHA_TIP = 'Risk of a false positive that you accept. 0.05 is the usual choice; 0.01 is stricter.';
+const POWER_TIP = 'Chance of detecting the effect if it really exists (1 minus the Type II error). 0.80 is the usual minimum; 0.90 is more demanding.';
+const num2 = (x, k=2) => Number(x).toFixed(k);
+const pct = (p) => (p * 100).toFixed(1) + '%';
+const noZero = (x) => String(x).replace(/^0\./, '.');
+const sqrtEta = (e) => Math.sqrt(e / (1 - e));
+
+const CFG = {
+  ttestIndependent: {
+    label:'t test, 2 groups', tails:true, grouped:true, groups:() => 2,
+    effect:{ key:'d', sym:'d', name:"Effect size (Cohen's d)", min:0.01, max:5, step:0.05, def:0.5,
+      tip:"Difference between the two group means divided by the pooled standard deviation. Cohen's benchmarks: 0.2 small, 0.5 medium, 0.8 large.",
+      bench:[['small',0.2],['medium',0.5],['large',0.8]] },
+    size:{ name:'Participants per group', def:64, tip:'Number of participants in each of the two groups. Both groups are assumed to be the same size.' },
+    extras:[],
+    testText:(p, t, a) => `an independent-samples t test (${t}, ${a})`,
+    helpers:[{ title:'Work out d from means and standard deviations', fields:[
+        {label:'Mean, group 1', def:105},{label:'Mean, group 2', def:100},{label:'SD, group 1', def:10},{label:'SD, group 2', def:10}], grid:2,
+      out:'d', compute:(v) => { const sp = Math.sqrt((v[2]**2 + v[3]**2) / 2); return sp > 0 ? Math.abs(v[0] - v[1]) / sp : NaN; } }],
+    how:'Independent-samples t test with two groups of equal size n. Under the alternative hypothesis the test statistic follows a non-central t distribution with 2n − 2 degrees of freedom and non-centrality d × √(n / 2). Power is the probability that this statistic falls beyond the critical value of the central t distribution at the chosen alpha.',
+    foot:'Equal group sizes are assumed.',
+  },
+  ttestOneSample: {
+    label:'t test, 1 sample or paired', tails:true, grouped:false, groups:() => 1,
+    effect:{ key:'d', sym:'d', name:"Effect size (Cohen's d)", min:0.01, max:5, step:0.05, def:0.5,
+      tip:"Mean difference (from a reference value, or between the two paired measurements) divided by the standard deviation of the differences. Cohen's benchmarks: 0.2 small, 0.5 medium, 0.8 large.",
+      bench:[['small',0.2],['medium',0.5],['large',0.8]] },
+    size:{ name:'Participants (or pairs)', def:34, tip:'Number of participants, or of pairs of measurements in a paired design.' },
+    extras:[],
+    unit:'participants',
+    testText:(p, t, a) => `a one-sample or paired-samples t test (${t}, ${a})`,
+    helpers:[{ title:'Work out d from a mean difference and its SD', fields:[
+        {label:'Mean difference', def:5},{label:'SD of the differences', def:10}], grid:2,
+      out:'d', compute:(v) => v[1] > 0 ? Math.abs(v[0]) / v[1] : NaN }],
+    how:'One-sample or paired t test. The test statistic follows a non-central t distribution with n − 1 degrees of freedom and non-centrality d × √n. For paired data, d is the mean of the differences divided by the standard deviation of the differences.',
+    foot:'For paired data, enter the number of pairs.',
+  },
+  anovaBetween: {
+    label:'ANOVA, between groups', grouped:true, groups:(p) => p.k,
+    effect:{ key:'f', sym:'f', name:"Effect size (Cohen's f)", min:0.01, max:3, step:0.05, def:0.25,
+      tip:"Spread of the group means divided by the within-group standard deviation. Cohen's benchmarks: 0.10 small, 0.25 medium, 0.40 large.",
+      bench:[['small',0.1],['medium',0.25],['large',0.4]] },
+    size:{ name:'Participants per group', def:53, tip:'Number of participants in each group. All groups are assumed to be the same size.' },
+    extras:[{ key:'k', name:'Number of groups', def:3, min:2, max:30, step:1, int:true, tip:'Number of independent groups compared by the ANOVA.' }],
+    testText:(p, t, a) => `a one-way between-subjects ANOVA with ${p.k} groups (${a})`,
+    helpers:[
+      { title:'Work out f from partial eta squared', fields:[{label:'Partial eta squared', def:0.06}], grid:1, out:'f',
+        compute:(v) => (v[0] > 0 && v[0] < 1) ? sqrtEta(v[0]) : NaN },
+      { title:'Work out f from group means and a common SD', fields:[{label:'Group means (separated by commas)', def:'100, 105, 110', text:true},{label:'Within-group SD', def:20}], grid:1, out:'f',
+        compute:(v) => { const m = String(v[0]).split(',').map(s => Number(s.trim().replace(',', '.'))).filter(x => isFinite(x)); if (m.length < 2 || !(v[1] > 0)) return NaN;
+          const mu = m.reduce((a,b) => a + b, 0) / m.length; return Math.sqrt(m.reduce((a,b) => a + (b - mu) ** 2, 0) / m.length) / v[1]; } }],
+    how:'One-way between-subjects ANOVA with k groups of equal size n, N = n × k. Under the alternative hypothesis the F statistic follows a non-central F distribution with k − 1 and N − k degrees of freedom, with non-centrality λ = f² × N.',
+    foot:'Equal group sizes are assumed.',
+  },
+  anovaRepeated: {
+    label:'ANOVA, repeated measures', grouped:false, groups:() => 1,
+    effect:{ key:'f', sym:'f', name:"Effect size (Cohen's f)", min:0.01, max:3, step:0.05, def:0.25,
+      tip:"Effect of the repeated factor, defined as in G*Power from partial eta squared. Cohen's benchmarks: 0.10 small, 0.25 medium, 0.40 large.",
+      bench:[['small',0.1],['medium',0.25],['large',0.4]] },
+    size:{ name:'Participants', def:24, tip:'Number of participants. Each one is measured m times.' },
+    extras:[
+      { key:'m', name:'Number of measurements', def:4, min:2, max:20, step:1, int:true, tip:'How many times each participant is measured (levels of the repeated factor).' },
+      { key:'rho', name:'Correlation between measurements', def:0.5, min:0, max:0.99, step:0.05, tip:'Average correlation between the repeated measurements. Higher values make the design more powerful.' },
+      { key:'eps', name:'Sphericity correction (epsilon)', def:1, min:0.05, max:1, step:0.05, tip:'1 means sphericity holds (no correction). The lowest possible value is 1 / (number of measurements − 1).' },
+    ],
+    unit:'participants',
+    testText:(p, t, a) => `a repeated-measures ANOVA with ${p.m} measurements (average correlation ρ = ${noZero(num2(p.rho))}, ε = ${num2(p.eps)}, ${a})`,
+    helpers:[{ title:'Work out f from partial eta squared', fields:[{label:'Partial eta squared', def:0.06}], grid:1, out:'f',
+        compute:(v) => (v[0] > 0 && v[0] < 1) ? sqrtEta(v[0]) : NaN }],
+    how:'One group measured m times, following the convention of G*Power (ANOVA: repeated measures, within factors). Degrees of freedom are (m − 1) × ε and (N − 1)(m − 1) × ε. Non-centrality is λ = f² × N × m × ε / (1 − ρ), where ρ is the average correlation between measurements. Other programs may use a different convention, so results can differ from theirs.',
+    foot:'One group of participants, each measured several times.',
+  },
+  correlation: {
+    label:'Correlation', tails:true, grouped:false, groups:() => 1,
+    effect:{ key:'r', sym:'r', name:'Expected correlation (r)', min:0.01, max:0.99, step:0.05, def:0.3,
+      tip:"Population correlation you expect (enter it without the sign). Cohen's benchmarks: 0.1 small, 0.3 medium, 0.5 large.",
+      bench:[['small',0.1],['medium',0.3],['large',0.5]] },
+    size:{ name:'Participants', def:84, tip:'Number of participants, each measured on both variables.' },
+    extras:[],
+    unit:'participants',
+    testText:(p, t, a) => `a Pearson correlation test (${t}, ${a})`,
+    helpers:[{ title:'Work out r from shared variance (R²)', fields:[{label:'R²', def:0.09}], grid:1, out:'r',
+        compute:(v) => (v[0] > 0 && v[0] < 1) ? Math.sqrt(v[0]) : NaN }],
+    how:'Test of a Pearson correlation against zero, using the exact distribution of the sample correlation under a bivariate normal model (the same model as G*Power: Correlation, bivariate normal model). The approximation based on Fisher’s z can differ by one participant.',
+    foot:'Both variables are assumed to be normally distributed.',
+  },
+  regression: {
+    label:'Multiple regression', grouped:false, groups:() => 1,
+    effect:{ key:'f2', sym:'f²', name:"Effect size (Cohen's f²)", min:0.005, max:5, step:0.01, def:0.15,
+      tip:"Overall effect of the model: R² / (1 − R²). Cohen's benchmarks: 0.02 small, 0.15 medium, 0.35 large.",
+      bench:[['small',0.02],['medium',0.15],['large',0.35]] },
+    size:{ name:'Participants', def:92, tip:'Total number of participants. It must be at least the number of predictors plus 2.' },
+    extras:[{ key:'p', name:'Number of predictors', def:5, min:1, max:50, step:1, int:true, tip:'Number of predictor variables in the model.' }],
+    unit:'participants',
+    testText:(p, t, a) => `an F test of the overall regression model (${p.p} predictors, ${a})`,
+    helpers:[{ title:'Work out f² from R²', fields:[{label:'R² of the model', def:0.13}], grid:1, out:'f²',
+        compute:(v) => (v[0] > 0 && v[0] < 1) ? v[0] / (1 - v[0]) : NaN }],
+    how:'F test of the overall R² of a multiple linear regression against zero (fixed model, as in G*Power: Linear multiple regression, R² deviation from zero). Degrees of freedom are p and N − p − 1, and non-centrality is λ = f² × N.',
+    foot:'Tests the whole model, not a single predictor.',
+  },
+  chisquare: {
+    label:'Chi-square', grouped:false, groups:() => 1,
+    effect:{ key:'w', sym:'w', name:"Effect size (Cohen's w)", min:0.01, max:2, step:0.05, def:0.3,
+      tip:"Distance between the observed and the expected proportions. Cohen's benchmarks: 0.1 small, 0.3 medium, 0.5 large.",
+      bench:[['small',0.1],['medium',0.3],['large',0.5]] },
+    size:{ name:'Participants', def:108, tip:'Total number of observations.' },
+    extras:[{ key:'df', name:'Degrees of freedom', def:2, min:1, max:100, step:1, int:true, tip:'Goodness of fit: number of categories minus 1. Test of independence: (rows − 1) × (columns − 1).' }],
+    unit:'participants',
+    testText:(p, t, a) => `a chi-square test (df = ${p.df}, ${a})`,
+    helpers:[{ title:"Work out w from Cramér's V", fields:[{label:"Cramér's V", def:0.3},{label:'Smaller of rows and columns', def:2}], grid:2, out:'w',
+        compute:(v) => (v[0] > 0 && v[1] >= 2) ? v[0] * Math.sqrt(Math.floor(v[1]) - 1) : NaN }],
+    how:'Chi-square test of goodness of fit or independence. Under the alternative hypothesis the statistic follows a non-central chi-square distribution with the given degrees of freedom and non-centrality λ = w² × N.',
+    foot:'Expected counts are assumed to be large enough for the chi-square approximation.',
+  },
+};
+const ORDER = Object.keys(CFG);
+
+// ---------------------------------------------------------------- state
+const S = { test:'ttestIndependent', mode:'n', tails:2 };
+const VALS = {};              // remembered input values, per test
+let firstDraw = true;
+
+function describeEffect(v, bench){
+  const [s, m, l] = bench.map(b => b[1]);
+  if (v < s) return 'below a small effect';
+  if (v < (s + m) / 2) return 'a small effect';
+  if (v < (m + l) / 2) return 'a medium effect';
+  if (v < l + (l - m) / 2) return 'a large effect';
+  return 'a very large effect';
+}
+
+// ---------------------------------------------------------------- form
+function fieldDefs(cfg){
+  const e = cfg.effect, z = cfg.size;
+  return [
+    { key:e.key, role:'effect', name:e.name, tip:e.tip, step:e.step, min:e.min, max:e.max, def:e.def, chips:e.bench.map(b => [`${b[0]} ${b[1]}`, b[1]]) },
+    { key:'n', role:'size', name:z.name, tip:z.tip, step:1, min:2, max:100000, def:z.def, int:true },
+    ...cfg.extras.map(x => ({ ...x, role:'extra' })),
+    { key:'alpha', role:'alpha', name:'Significance level (alpha)', tip:ALPHA_TIP, step:0.01, min:0.001, max:0.2, def:0.05 },
+    { key:'power', role:'power', name:'Target power', tip:POWER_TIP, step:0.05, min:0.5, max:0.999, def:0.8, chips:[['0.80',0.8],['0.90',0.9],['0.95',0.95]] },
+  ];
+}
+function buildForm(){
+  const cfg = CFG[S.test];
+  VALS[S.test] = VALS[S.test] || {};
+  const defs = fieldDefs(cfg);
+  let html = '';
+  for (const f of defs) {
+    const v = VALS[S.test][f.key] ?? f.def;
+    html += `<div class="field" data-role="${f.role}" id="f-${f.key}">
+      <label for="in-${f.key}">${esc(f.name)} <span class="tip" tabindex="0" role="note" data-tip="${esc(f.tip)}">?</span></label>
+      <input id="in-${f.key}" type="number" inputmode="decimal" step="${f.step}" value="${v}">
+      ${f.chips ? `<div class="chips">${f.chips.map(c => `<button type="button" data-set="${f.key}" data-val="${c[1]}">${c[0]}</button>`).join('')}</div>` : ''}
+      <p class="err" id="err-${f.key}" role="alert"></p></div>`;
+    if (f.role === 'power' && cfg.tails) {
+      html += `<div class="field"><span class="lab" id="lab-tails">Test direction <span class="tip" tabindex="0" role="note" data-tip="Two-tailed detects a difference in either direction. Choose one-tailed only if the direction was fixed before collecting data.">?</span></span>
+        <div class="seg" role="group" aria-labelledby="lab-tails"><button type="button" id="tails-2" aria-pressed="${S.tails === 2}">Two-tailed</button><button type="button" id="tails-1" aria-pressed="${S.tails === 1}">One-tailed</button></div></div>`;
+    }
+  }
+  $('fields').innerHTML = html;
+  for (const f of defs) $('in-' + f.key).addEventListener('input', () => { VALS[S.test][f.key] = $('in-' + f.key).value; update(); });
+  for (const b of document.querySelectorAll('[data-set]')) b.addEventListener('click', () => { $('in-' + b.dataset.set).value = b.dataset.val; VALS[S.test][b.dataset.set] = b.dataset.val; update(); });
+  for (const t of [1, 2]) { const el = $('tails-' + t); if (el) el.addEventListener('click', () => { S.tails = t; $('tails-1').setAttribute('aria-pressed', String(t === 1)); $('tails-2').setAttribute('aria-pressed', String(t === 2)); update(); }); }
+  buildHelpers(cfg);
+  $('how-1').textContent = cfg.how;
+  $('foot').textContent = `SEEDS: Sample size Estimation, Effects, Designs & Simulation. ${cfg.foot}`;
+}
+function buildHelpers(cfg){
+  $('helpers').innerHTML = cfg.helpers.map((h, hi) => `<details class="helper"><summary>${esc(h.title)}</summary>
+    <div class="grid${h.grid}">${h.fields.map((f, fi) => `<div class="field"><label for="h${hi}-${fi}">${esc(f.label)}</label><input id="h${hi}-${fi}" type="${f.text ? 'text' : 'number'}" step="any" value="${esc(f.def)}"></div>`).join('')}</div>
+    <div class="out"><strong class="num" id="h${hi}-out"></strong><button type="button" class="btn ghost" id="h${hi}-use">Use this ${esc(h.out)}</button></div></details>`).join('');
+  cfg.helpers.forEach((h, hi) => {
+    const calc = () => {
+      const v = h.fields.map((f, fi) => f.text ? $(`h${hi}-${fi}`).value : Number($(`h${hi}-${fi}`).value.replace(',', '.')));
+      const r = h.compute(v);
+      $(`h${hi}-out`).textContent = isFinite(r) ? `${h.out} = ${num2(r)}` : 'Check the values above';
+      return r;
+    };
+    h.fields.forEach((f, fi) => $(`h${hi}-${fi}`).addEventListener('input', calc));
+    $(`h${hi}-use`).addEventListener('click', () => { const r = calc(); if (isFinite(r) && r > 0) { const key = cfg.effect.key; $('in-' + key).value = num2(r); VALS[S.test][key] = num2(r); update(); } });
+    calc();
+  });
+}
+
+// ---------------------------------------------------------------- reading and checking inputs
+function readParams(cfg){
+  const defs = fieldDefs(cfg), p = {}, errs = {};
+  const shown = (f) => !(f.role === 'effect' && S.mode === 'effect') && !(f.role === 'size' && S.mode === 'n') && !(f.role === 'power' && S.mode === 'power');
+  for (const f of defs) { const v = $('in-' + f.key).value.trim(); p[f.key] = v === '' ? NaN : Number(v.replace(',', '.')); }
+  for (const f of defs) {
+    const el = $('in-' + f.key), x = p[f.key];
+    $('f-' + f.key).hidden = !shown(f);
+    let msg = '';
+    if (shown(f)) {
+      let lo = f.min, hi = f.max;
+      if (f.key === 'eps') lo = Math.max(lo, 1 / (p.m - 1 || 1));
+      if (f.key === 'n') lo = (cfg.effect.key === 'f2') ? p.p + 2 : (cfg.effect.key === 'r' ? 5 : 2);
+      if (f.key === 'power') lo = p.alpha;
+      if (!isFinite(x) || x < lo - 1e-12 || x > hi + 1e-12 || (f.int && !Number.isInteger(x))) {
+        const intTxt = f.int ? 'a whole number' : 'a value';
+        msg = f.key === 'power' ? 'Enter a power between alpha and 1 (for example 0.80).'
+            : f.key === 'eps' ? `Enter a value between ${num2(lo)} and 1.`
+            : `Enter ${intTxt} between ${f.key === 'n' ? lo : +(+lo).toFixed(3)} and ${f.key === 'n' ? 'a large number' : hi}.`;
+        if (f.key === 'power' && !(x < 1)) msg = 'Enter a power below 1 (for example 0.80).';
+      }
+    }
+    errs[f.key] = msg; $('err-' + f.key).textContent = msg; el.setAttribute('aria-invalid', msg ? 'true' : 'false');
+  }
+  return { p, ok: Object.values(errs).every(m => !m) };
+}
+
+// ---------------------------------------------------------------- seeds
+const SEED_ROWS = 14;
+function renderSeeds(cfg, p, n){
+  const g = cfg.groups(p);
+  const perCluster = n, totalSeeds = n * g;
+  const unit = Math.max(1, Math.ceil(totalSeeds / 300));
+  const cnt = Math.max(1, Math.ceil(perCluster / unit));
+  const cols = Math.max(4, Math.ceil(Math.sqrt(cnt * 1.3)));
+  let i = 0, html = '';
+  for (let c = 0; c < g; c++) {
+    let dots = '';
+    for (let j = 0; j < cnt; j++) dots += `<i class="dot" style="--r:${Math.round((j * 137.5) % 180)}deg${firstDraw ? `;--i:${i++}` : ''}"></i>`;
+    const label = cfg.grouped ? `Group ${c + 1}: ${n}` : `${n} ${cfg.unit || 'participants'}`;
+    html += `<div class="grp g${c % 6}"><div class="set" style="grid-template-columns:repeat(${cols},${SEED_ROWS}px);width:${cols * SEED_ROWS}px">${dots}</div><span class="num">${label}</span></div>`;
+  }
+  const el = $('dots'); el.className = 'dots' + (firstDraw ? ' intro' : ''); el.innerHTML = html;
+  $('dotnote').textContent = unit > 1 ? `1 seed stands for ${unit} participants.` : '';
+}
+
+// ---------------------------------------------------------------- gauge
+const HEAT = [
+  { from:0.5, to:0.8, name:'below the usual 80% standard' },
+  { from:0.8, to:0.9, name:'meets the usual 80% standard' },
+  { from:0.9, to:0.95, name:'strong (90% or more)' },
+  { from:0.95, to:1.0, name:'very strong (95% or more)' },
+];
+function renderGauge(power){
+  const lo = 0.5, hi = 1, pos = (v) => (Math.min(Math.max(v, lo), hi) - lo) / (hi - lo) * 100;
+  const cuts = [0.8, 0.9, 0.95].map(v => `<i class="cut" style="left:${pos(v)}%"></i>`).join('');
+  const ticks = [0.5, 0.8, 0.9, 0.95, 1].map(v => `<span class="${v === 0.95 ? 'hide-sm' : ''}" style="left:${pos(v)}%">${Math.round(v * 100)}%</span>`).join('');
+  const cur = HEAT.find(h => power < h.to) || HEAT[HEAT.length - 1];
+  const g = $('gauge');
+  g.setAttribute('aria-label', `Power ${pct(power)}, ${cur.name}`);
+  g.innerHTML = `<div class="bar">${cuts}<span class="pin" style="left:${pos(power)}%"></span></div><div class="ticks">${ticks}</div><p class="verdict">Power ${pct(power)}: ${cur.name}.</p>`;
+}
+
+// ---------------------------------------------------------------- main update
+function update(){
+  const cfg = CFG[S.test], T = S.test, EM = Engine.TESTS[T];
+  const { p, ok } = readParams(cfg);
+  const resErr = $('res-err'); resErr.textContent = '';
+  if (!ok) { resErr.textContent = 'Fix the highlighted fields to see the result.'; return; }
+  const eKey = cfg.effect.key, sym = cfg.effect.sym, bench = cfg.effect.bench;
+  const base = { alpha:p.alpha };
+  for (const x of cfg.extras) base[x.key] = p[x.key];
+  if (cfg.tails) base.tails = S.tails;
+  const tailTxt = S.tails === 2 ? 'two-tailed' : 'one-tailed';
+  const alphaTxt = `α = ${noZero(p.alpha)}`;
+  const testTxt = cfg.testText(p, tailTxt, alphaTxt);
+  const minN = EM.minSize ?? (p.p + 2);
+  const totalOf = (n) => EM.total({ ...base }, n);
+  const sampleTxt = (n) => cfg.grouped ? `${n} participants per group (${totalOf(n)} in total)` : `${n} ${cfg.unit || 'participants'}`;
+  const sampleShort = (n) => cfg.grouped ? `${n} per group (${totalOf(n)} in total)` : `${n} participants`;
+  const xName = cfg.grouped ? 'Participants per group' : 'Participants';
+  const tipN = (x, y) => `${Math.round(x)} ${cfg.grouped ? `per group (${totalOf(Math.round(x))} total)` : 'participants'}: power ${pct(y)}`;
+  let spec, report;
+  try {
+    if (S.mode === 'n') {
+      const r = Engine.solveN(T, { ...base, [eKey]:p[eKey] }, p.power);
+      $('res-kicker').textContent = 'You need';
+      $('res-big').textContent = r.total;
+      $('res-unit').textContent = cfg.grouped ? 'participants in total' : (cfg.unit || 'participants');
+      $('res-sub').textContent = `${cfg.grouped ? `${r.n} in each group, to detect` : 'To detect'} ${sym} = ${num2(p[eKey])}, ${describeEffect(p[eKey], bench)}.`;
+      renderGauge(r.power); renderSeeds(cfg, p, r.n);
+      const hi = Math.max(Math.ceil(r.n * 1.8), r.n + 12);
+      const pts = Engine.curve(T, { ...base, [eKey]:p[eKey] }, Math.max(2, minN), hi, 70);
+      spec = { xs:pts.map(q => q.n), ys:pts.map(q => q.power), xLabel:xName, xFmt:(x) => Math.round(x), tipFmt:tipN,
+        mark:{ x:r.n, y:r.power, label:`n = ${r.n}${cfg.grouped ? ' per group' : ''}` }, target:p.power };
+      report = `A power analysis for ${testTxt} indicated that ${sampleTxt(r.n)} ${cfg.grouped ? 'are' : 'are'} needed to detect an effect of ${sym} = ${num2(p[eKey])} with ${Math.round(p.power * 1000) / 10}% power.`;
+      $('chart-title').textContent = 'Power by sample size'; $('chart-sub').textContent = `${sym} = ${num2(p[eKey])}, ${alphaTxt}`;
+    } else if (S.mode === 'power') {
+      const pw = Engine.power(T, { ...base, [eKey]:p[eKey], n:p.n });
+      $('res-kicker').textContent = `With ${sampleShort(p.n)}, power is`;
+      $('res-big').textContent = pct(pw); $('res-unit').textContent = '';
+      $('res-sub').textContent = `Chance of detecting ${sym} = ${num2(p[eKey])}, ${describeEffect(p[eKey], bench)}, at ${alphaTxt}.`;
+      renderGauge(pw); renderSeeds(cfg, p, p.n);
+      const hi = Math.max(p.n * 2, minN + 22);
+      const pts = Engine.curve(T, { ...base, [eKey]:p[eKey] }, Math.max(2, minN), hi, 70);
+      spec = { xs:pts.map(q => q.n), ys:pts.map(q => q.power), xLabel:xName, xFmt:(x) => Math.round(x), tipFmt:tipN,
+        mark:{ x:p.n, y:pw, label:`n = ${p.n}${cfg.grouped ? ' per group' : ''}` }, target:0.8, targetFaint:true };
+      report = `With ${sampleTxt(p.n)}, ${testTxt} has ${pct(pw)} power to detect an effect of ${sym} = ${num2(p[eKey])}.`;
+      $('chart-title').textContent = 'Power by sample size'; $('chart-sub').textContent = `${sym} = ${num2(p[eKey])}, ${alphaTxt}`;
+    } else {
+      const r = Engine.solveEffect(T, { ...base, n:p.n }, p.power);
+      $('res-kicker').textContent = `With ${sampleShort(p.n)}, you can detect`;
+      $('res-big').textContent = `${sym} ≥ ${num2(r.effect)}`; $('res-unit').textContent = '';
+      $('res-sub').textContent = `That is ${describeEffect(r.effect, bench)}, at ${alphaTxt}.`;
+      renderGauge(r.power); renderSeeds(cfg, p, p.n);
+      const top = Math.min(cfg.effect.max, Math.max(r.effect * 2, bench[1][1] * 1.2));
+      const xs = [], ys = [];
+      for (let i = 0; i <= 70; i++) { const x = 0.02 + (top - 0.02) * i / 70; xs.push(x); ys.push(Engine.power(T, { ...base, [eKey]:x, n:p.n })); }
+      spec = { xs, ys, xLabel:cfg.effect.name.replace(/^Effect size /, 'Effect size ').replace(/^Expected correlation \(r\)$/, 'Correlation (r)'), xFmt:(x) => num2(x, 2),
+        tipFmt:(x, y) => `${sym} = ${num2(x)}: power ${pct(y)}`, mark:{ x:r.effect, y:r.power, label:`${sym} = ${num2(r.effect)}` }, target:p.power };
+      report = `With ${sampleTxt(p.n)}, ${testTxt} has ${Math.round(p.power * 1000) / 10}% power to detect effects of ${sym} = ${num2(r.effect)} or larger.`;
+      $('chart-title').textContent = 'Power by effect size'; $('chart-sub').textContent = `${sampleShort(p.n)}, ${alphaTxt}`;
+    }
+  } catch (e) {
+    resErr.textContent = e.message || 'This combination cannot be calculated.';
+    return;
+  }
+  $('report').textContent = report;
+  $('copy-note').textContent = '';
+  drawChart(spec);
+  firstDraw = false;
+}
+
+// ---------------------------------------------------------------- chart
+function niceTicks(lo, hi, want){
+  const raw = (hi - lo) / want, mag = Math.pow(10, Math.floor(Math.log10(raw)));
+  const step = [1,2,2.5,5,10].map(k => k * mag).find(s => s >= raw) || mag * 10;
+  const out = []; for (let t = Math.ceil(lo / step) * step; t <= hi + 1e-9; t += step) out.push(+t.toFixed(10));
+  return out;
+}
+let lastSpec = null;
+function drawChart(spec){
+  lastSpec = spec;
+  const host = $('chart');
+  const W = Math.max(280, host.clientWidth || 600), H = W < 480 ? 280 : 340;
+  const m = { l:44, r:14, t:14, b:46 };
+  const iw = W - m.l - m.r, ih = H - m.t - m.b;
+  const xmin = spec.xs[0], xmax = spec.xs[spec.xs.length - 1];
+  const X = (x) => m.l + (x - xmin) / (xmax - xmin) * iw;
+  const Y = (y) => m.t + (1 - y) * ih;
+  const line = spec.xs.map((x, i) => `${i ? 'L' : 'M'}${X(x).toFixed(1)},${Y(spec.ys[i]).toFixed(1)}`).join('');
+  const area = `${line}L${X(xmax).toFixed(1)},${Y(0)}L${X(xmin).toFixed(1)},${Y(0)}Z`;
+  let g = '';
+  for (const v of [0, .2, .4, .6, .8, 1]) g += `<line class="${v === 0 ? 'ax' : 'grid'}" x1="${m.l}" x2="${W - m.r}" y1="${Y(v)}" y2="${Y(v)}"/><text x="${m.l - 8}" y="${Y(v) + 4}" text-anchor="end">${Math.round(v * 100)}%</text>`;
+  for (const t of niceTicks(xmin, xmax, W < 480 ? 4 : 7)) g += `<line class="ax" x1="${X(t)}" x2="${X(t)}" y1="${Y(0)}" y2="${Y(0) + 5}"/><text x="${X(t)}" y="${Y(0) + 20}" text-anchor="middle">${spec.xFmt(t)}</text>`;
+  g += `<text x="${m.l + iw / 2}" y="${H - 6}" text-anchor="middle">${spec.xLabel}</text>`;
+  if (spec.target) g += `<line class="target" ${spec.targetFaint ? 'opacity=".45"' : ''} x1="${m.l}" x2="${W - m.r}" y1="${Y(spec.target)}" y2="${Y(spec.target)}"/><text class="targetlab" x="${W - m.r - 4}" y="${Y(spec.target) - 6}" text-anchor="end">${spec.targetFaint ? '80% reference' : 'Target ' + Math.round(spec.target * 1000) / 10 + '%'}</text>`;
+  const mx = X(spec.mark.x), my = Y(spec.mark.y);
+  const labRight = mx < W - 130;
+  g += `<circle class="halo" cx="${mx}" cy="${my}" r="12"/><circle class="pt" cx="${mx}" cy="${my}" r="6"/><text class="ptlab" x="${mx + (labRight ? 12 : -12)}" y="${Math.min(my + 22, Y(0) - 8)}" text-anchor="${labRight ? 'start' : 'end'}">${spec.mark.label}</text>`;
+  host.innerHTML = `<svg viewBox="0 0 ${W} ${H}" width="${W}" height="${H}" role="img" aria-label="Power curve"><defs>
+      <linearGradient id="ga" x1="0" y1="0" x2="0" y2="1"><stop offset="0" style="stop-color:var(--orange);stop-opacity:.30"/><stop offset="1" style="stop-color:var(--ocre);stop-opacity:0"/></linearGradient>
+      <linearGradient id="gl" gradientUnits="userSpaceOnUse" x1="${m.l}" y1="0" x2="${W - m.r}" y2="0"><stop offset="0" style="stop-color:var(--ocre)"/><stop offset=".5" style="stop-color:var(--orange)"/><stop offset="1" style="stop-color:var(--red)"/></linearGradient></defs>
+      <path d="${area}" fill="url(#ga)"/>${g}<path class="line" d="${line}" stroke="url(#gl)"/><line class="cross" id="cross" y1="${m.t}" y2="${Y(0)}" style="display:none"/><circle class="hv" id="hv" r="5" style="display:none"/><rect id="hit" x="${m.l}" y="${m.t}" width="${iw}" height="${ih}" fill="transparent"/></svg><div class="tipbox" id="tipbox"></div>`;
+  const hit = $('hit'), cross = $('cross'), hv = $('hv'), tb = $('tipbox');
+  const move = (ev) => {
+    const r = hit.getBoundingClientRect(), px = (ev.clientX - r.left) / r.width * iw + m.l;
+    const x = xmin + (px - m.l) / iw * (xmax - xmin);
+    let k = 0, best = Infinity; spec.xs.forEach((v, i) => { const dd = Math.abs(v - x); if (dd < best) { best = dd; k = i; } });
+    const cx = X(spec.xs[k]), cy = Y(spec.ys[k]);
+    cross.setAttribute('x1', cx); cross.setAttribute('x2', cx); cross.style.display = '';
+    hv.setAttribute('cx', cx); hv.setAttribute('cy', cy); hv.style.display = '';
+    tb.textContent = spec.tipFmt(spec.xs[k], spec.ys[k]);
+    tb.style.left = Math.min(Math.max(cx, 110), W - 110) + 'px'; tb.style.top = (cy - 12) + 'px'; tb.style.opacity = 1;
+  };
+  const leave = () => { cross.style.display = 'none'; hv.style.display = 'none'; tb.style.opacity = 0; };
+  hit.addEventListener('pointermove', move); hit.addEventListener('pointerleave', leave);
+}
+let lastW = 0;
+new ResizeObserver(() => { const w = $('chart').clientWidth; if (lastSpec && Math.abs(w - lastW) > 2) { lastW = w; drawChart(lastSpec); } }).observe($('chart'));
+
+// ---------------------------------------------------------------- navigation and events
+function buildNav(){
+  $('tests').innerHTML = ORDER.map(id => `<button type="button" data-test="${id}" aria-pressed="${id === S.test}">${CFG[id].label}</button>`).join('');
+  for (const b of document.querySelectorAll('[data-test]')) b.addEventListener('click', () => selectTest(b.dataset.test));
+}
+function selectTest(id){
+  if (!CFG[id]) return;
+  S.test = id; firstDraw = true;
+  try { history.replaceState(null, '', '#' + id); } catch (e) {}
+  for (const b of document.querySelectorAll('[data-test]')) b.setAttribute('aria-pressed', String(b.dataset.test === id));
+  buildForm(); update();
+}
+for (const [id, mode] of [['mode-n','n'],['mode-power','power'],['mode-effect','effect']]) {
+  $(id).addEventListener('click', () => {
+    S.mode = mode;
+    for (const i of ['mode-n','mode-power','mode-effect']) $(i).setAttribute('aria-selected', String(i === id));
+    update();
+  });
+}
+$('copy').addEventListener('click', async () => {
+  const text = $('report').textContent;
+  try { await navigator.clipboard.writeText(text); $('copy-note').textContent = 'Copied.'; }
+  catch (e) {
+    const r = document.createRange(); r.selectNodeContents($('report'));
+    const s = window.getSelection(); s.removeAllRanges(); s.addRange(r);
+    $('copy-note').textContent = 'Text selected. Press Ctrl+C (or Cmd+C) to copy it.';
+  }
+});
+
+
+// ---------------------------------------------------------------- download the chart as a PNG
+function exportChart(){
+  const svg = $('chart').querySelector('svg'); if (!svg) return;
+  const clone = svg.cloneNode(true);
+  const props = ['fill','stroke','stroke-width','stroke-dasharray','stroke-linecap','stroke-linejoin','opacity','font-family','font-size','font-weight','stop-color','stop-opacity','display'];
+  const srcEls = svg.querySelectorAll('*'), dstEls = clone.querySelectorAll('*');
+  srcEls.forEach((el, i) => { const cs = getComputedStyle(el); const d = dstEls[i]; props.forEach(pr => d.style.setProperty(pr, cs.getPropertyValue(pr))); });
+  const hit = clone.querySelector('#hit'); if (hit) hit.remove();
+  for (const id of ['cross', 'hv']) { const e = clone.querySelector('#' + id); if (e) e.remove(); }
+  const W = svg.viewBox.baseVal.width, H = svg.viewBox.baseVal.height, top = 54;
+  const title = $('chart-title').textContent + ' (' + $('chart-sub').textContent + ')';
+  const out = new XMLSerializer().serializeToString(clone).replace(/^<svg[^>]*>/, '').replace(/<\/svg>$/, '');
+  const bg = '#ffffff', ink = '#2B1813', mu = '#755E54';
+  const full = `<svg xmlns="http://www.w3.org/2000/svg" width="${W}" height="${H + top}" viewBox="0 0 ${W} ${H + top}"><rect width="100%" height="100%" fill="${bg}"/><text x="14" y="26" font-family="Arial, sans-serif" font-size="17" font-weight="700" fill="${ink}">${esc(title)}</text><text x="14" y="44" font-family="Arial, sans-serif" font-size="11" fill="${mu}">Made with SEEDS</text><g transform="translate(0 ${top})">${out}</g></svg>`;
+  const img = new Image(), scale = 2;
+  img.onload = () => {
+    const c = document.createElement('canvas'); c.width = W * scale; c.height = (H + top) * scale;
+    const g = c.getContext('2d'); g.fillStyle = bg; g.fillRect(0, 0, c.width, c.height); g.drawImage(img, 0, 0, c.width, c.height);
+    c.toBlob((b) => { const a = document.createElement('a'); a.href = URL.createObjectURL(b); a.download = 'seeds-' + S.test + '-' + S.mode + '.png'; document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 2000); }, 'image/png');
+  };
+  img.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(full);
+}
+$('dl-chart').addEventListener('click', exportChart);
+
+// ---------------------------------------------------------------- "Help me choose" assistant
+const TREE = {
+  start: { q:'What kind of data is your main outcome?', hint:'Pick the closest match.', opts:[
+    ['Numbers on a scale', 'Scores, times, ratings, measurements', 'goal'],
+    ['Categories or counts', 'Yes/no, group membership, how many people per category', 'chisquare'] ] },
+  goal: { q:'What do you want to find out?', opts:[
+    ['Compare groups or conditions', 'Is the average different between groups, or over time?', 'design'],
+    ['Link two variables', 'Do they go up and down together?', 'correlation'],
+    ['Predict an outcome from several variables', 'How much of the outcome do all predictors explain together?', 'regression'] ] },
+  design: { q:'How are the groups or conditions organised?', opts:[
+    ['Two different groups', 'For example treatment versus control', 'ttestIndependent'],
+    ['Three or more different groups', 'Each person belongs to only one group', 'anovaBetween'],
+    ['One group compared with a known value, or the same people measured twice', 'For example before and after', 'ttestOneSample'],
+    ['The same people measured three times or more', 'For example at 3 time points', 'anovaRepeated'] ] },
+};
+const WHY = {
+  ttestIndependent: 'You are comparing the averages of two separate groups.',
+  anovaBetween: 'You are comparing the averages of three or more separate groups.',
+  ttestOneSample: 'You are comparing one set of scores with a reference value, or two measurements from the same people (paired data).',
+  anovaRepeated: 'The same people are measured three or more times, so the measurements are related.',
+  correlation: 'You want the strength of the link between two numeric variables.',
+  regression: 'You want to test how well several predictors together explain one numeric outcome.',
+  chisquare: 'Your outcome is made of categories, so the test compares counts instead of averages.',
+};
+const NOTE = {
+  anovaBetween: 'This test only says that at least one group differs. Follow-up comparisons need their own sample size.',
+  regression: 'This test covers the whole model. A single predictor can need a different sample size.',
+  chisquare: 'Use the degrees of freedom field: categories minus 1 (fit), or (rows minus 1) times (columns minus 1) (independence).',
+};
+const asHist = [];
+function asRender(node){
+  const box = $('as-in');
+  const top = (title) => `<div class="as-top"><span class="as-step" id="as-title">${esc(title)}</span><button type="button" class="as-x" id="as-close" aria-label="Close">×</button></div>`;
+  if (CFG[node]) {
+    box.innerHTML = `${top('Suggested test')}<div class="as-res"><h3>${esc(CFG[node].label)}</h3><p>${esc(WHY[node])}</p>${NOTE[node] ? `<p class="note">${esc(NOTE[node])}</p>` : ''}</div>
+      <div class="as-act"><button type="button" class="btn ghost" id="as-back">Back</button><button type="button" class="btn" id="as-use">Use this test</button></div>`;
+    $('as-use').addEventListener('click', () => { $('assist').close(); selectTest(node); });
+  } else {
+    const n = TREE[node];
+    box.innerHTML = `${top(`Question ${asHist.length + 1}`)}<h2 class="as-q">${esc(n.q)}</h2>${n.hint ? `<p class="as-hint">${esc(n.hint)}</p>` : ''}
+      <div class="as-opts">${n.opts.map((o, i) => `<button type="button" class="as-opt" data-i="${i}"><b>${esc(o[0])}</b><span>${esc(o[1])}</span></button>`).join('')}</div>
+      ${asHist.length ? '<div class="as-act"><button type="button" class="btn ghost" id="as-back">Back</button></div>' : ''}`;
+    for (const b of box.querySelectorAll('.as-opt')) b.addEventListener('click', () => { asHist.push(node); asRender(n.opts[+b.dataset.i][2]); });
+  }
+  $('as-close').addEventListener('click', () => $('assist').close());
+  const back = $('as-back'); if (back) back.addEventListener('click', () => asRender(asHist.pop()));
+  const f = box.querySelector('.as-opt, #as-use'); if (f) f.focus();
+}
+$('help-open').addEventListener('click', () => { asHist.length = 0; asRender('start'); $('assist').showModal(); });
+$('assist').addEventListener('click', (e) => { if (e.target === $('assist')) $('assist').close(); });
+window.addEventListener('hashchange', () => { const h = location.hash.slice(1); if (CFG[h] && h !== S.test) selectTest(h); });
+const start = location.hash.slice(1);
+if (CFG[start]) S.test = start;
+buildNav(); buildForm(); update();
+})();
+</script>
+</body>
+</html>

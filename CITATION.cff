@@ -1,0 +1,10 @@
+cff-version: 1.2.0
+message: "If you use SEEDS, please cite it."
+title: "SEEDS: Sample size Estimation, Effects, Designs & Simulation"
+type: software
+authors:
+  - family-names: "TO FILL"
+    given-names: "TO FILL"
+license: MIT
+version: "1.0.0"
+date-released: "2026-12-07"

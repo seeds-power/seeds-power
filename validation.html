@@ -1,0 +1,2123 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>SEEDS: how we check the results</title>
+<link rel="icon" type="image/png" href="favicon.png">
+<style>
+:root{--ink:#2B1813;--muted:#755E54;--line:#EBDFD8;--field:#FBF6F3;--accent:#C42B1C;--ok:#1E7A46;--bad:#B3201A;color-scheme:light}
+@media (prefers-color-scheme:dark){:root{--ink:#F6E9E2;--muted:#BBA095;--line:#3A2822;--field:#2A1A16;--accent:#FF6B52;--ok:#6BD39A;--bad:#FF9684;color-scheme:dark}body{background:#140B09}}
+*{box-sizing:border-box}
+body{margin:0;background:#fff;color:var(--ink);font:400 16px/1.55 "Instrument Sans","Segoe UI",system-ui,sans-serif}
+@media (prefers-color-scheme:dark){body{background:#140B09}}
+main{max-width:980px;margin:0 auto;padding:28px 20px 60px}
+h1{font:800 2rem/1.1 "Bricolage Grotesque","Segoe UI",system-ui,sans-serif;margin:8px 0 6px;color:var(--accent)}
+h2{font:700 1.3rem/1.2 "Bricolage Grotesque","Segoe UI",system-ui,sans-serif;margin:34px 0 8px}
+p{max-width:72ch;color:var(--muted)} a{color:var(--accent)}
+.sum{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:12px;margin:18px 0}
+.sum div{border:1px solid var(--line);border-radius:12px;padding:14px;background:var(--field)}
+.sum b{display:block;font:800 1.9rem/1.1 "Bricolage Grotesque",system-ui,sans-serif;color:var(--ink)}
+.sum span{color:var(--muted);font-size:.9rem}
+table{border-collapse:collapse;width:100%;font-size:.88rem;font-variant-numeric:tabular-nums}
+th,td{border-bottom:1px solid var(--line);padding:6px 8px;text-align:left}
+th{color:var(--muted);font-weight:600;position:sticky;top:0;background:#fff}
+@media (prefers-color-scheme:dark){th{background:#140B09}}
+.ok{color:var(--ok);font-weight:600}.bad{color:var(--bad);font-weight:700}
+.wrap{overflow-x:auto}
+code{background:var(--field);padding:1px 6px;border-radius:5px}
+</style></head><body><main>
+<p><a href="index.html">Back to SEEDS</a></p>
+<h1>How we check the results</h1>
+<p>Every number SEEDS gives is computed in your browser from the standard formulas for statistical power. To make sure they are right, the same calculations are compared with independent reference values. This page re-runs all of these checks live, on your own device, each time you open it.</p>
+<div class="sum" id="sum"></div>
+
+<h2>What is compared</h2>
+<p><b>1. Probability functions.</b> 105 values of the non-central t, F and chi-square distributions and their quantiles, compared with the Python library SciPy. Acceptance: difference below 1e-8.</p>
+<p><b>2. 70 sample-size cases.</b> Seven tests, ten situations each. For each case the sample size found by SEEDS must equal the reference sample size, the power reached must match to within 0.001, and one participant fewer must fall below the target power.</p>
+<p><b>3. Random parameter sets.</b> Hundreds of random combinations of effect size, sample size and alpha, compared with SciPy to within 1e-7 on power.</p>
+<p><b>4. G*Power.</b> The anchor cases below were also run by hand in G*Power and gave the same sample sizes. Settings used: t test with allocation ratio 1; one-way ANOVA; repeated measures, within factors (with and without sphericity correction); Correlation, bivariate normal model (exact); Linear multiple regression, fixed model, R² deviation from zero; chi-square.</p>
+
+<h2>G*Power anchor cases</h2>
+<div class="wrap"><table id="anchors"><thead><tr><th>Test</th><th>Settings</th><th>G*Power</th><th>SEEDS</th><th></th></tr></thead><tbody></tbody></table></div>
+
+<h2>The 70 reference cases</h2>
+<div class="wrap"><table id="cases"><thead><tr><th>ID</th><th>Test</th><th>Settings</th><th>Reference N</th><th>SEEDS N</th><th>Power reached</th><th></th></tr></thead><tbody></tbody></table></div>
+
+<h2>Limits</h2>
+<p>Group sizes are assumed equal. The repeated-measures ANOVA follows the G*Power convention; other programs can define the effect size differently and give different numbers. The correlation test uses the exact distribution, so it can differ by one participant from calculators that use Fisher's z approximation. SEEDS is research software provided as is, without warranty: check results that matter against a second tool.</p>
+</main>
+<script>
+const Engine = (() => {
+// Statistical distributions, no dependencies.
+// Central: normal, t, F, chi-square. Non-central: t, F, chi-square.
+// Exact power of the Pearson correlation test (bivariate normal model).
+
+const EPS = 1e-15;
+const SQRT_2PI = Math.sqrt(2 * Math.PI);
+
+// ---------- special functions ----------
+
+const LANCZOS = [
+  0.99999999999980993, 676.5203681218851, -1259.1392167224028,
+  771.32342877765313, -176.61502916214059, 12.507343278686905,
+  -0.13857109526572012, 9.9843695780195716e-6, 1.5056327351493116e-7,
+];
+
+function lgamma(x) {
+  if (x < 0.5) return Math.log(Math.PI / Math.abs(Math.sin(Math.PI * x))) - lgamma(1 - x);
+  x -= 1;
+  let a = LANCZOS[0];
+  const t = x + 7.5;
+  for (let i = 1; i < 9; i++) a += LANCZOS[i] / (x + i);
+  return 0.5 * Math.log(2 * Math.PI) + (x + 0.5) * Math.log(t) - t + Math.log(a);
+}
+
+// Regularized lower incomplete gamma P(a, x)
+function pgamma(a, x) {
+  if (x <= 0) return 0;
+  if (!isFinite(x)) return 1;
+  const gln = lgamma(a);
+  if (x < a + 1) {
+    let ap = a, sum = 1 / a, del = sum;
+    for (let n = 0; n < 100000; n++) {
+      ap += 1; del *= x / ap; sum += del;
+      if (Math.abs(del) < Math.abs(sum) * EPS) break;
+    }
+    return sum * Math.exp(-x + a * Math.log(x) - gln);
+  }
+  return 1 - qgammaCF(a, x, gln);
+}
+// Regularized upper incomplete gamma Q(a, x)
+function qgamma(a, x) {
+  if (x <= 0) return 1;
+  if (!isFinite(x)) return 0;
+  const gln = lgamma(a);
+  if (x < a + 1) return 1 - pgamma(a, x);
+  return qgammaCF(a, x, gln);
+}
+function qgammaCF(a, x, gln) {
+  const FPMIN = 1e-300;
+  let b = x + 1 - a, c = 1 / FPMIN, d = 1 / b, h = d;
+  for (let i = 1; i < 100000; i++) {
+    const an = -i * (i - a);
+    b += 2;
+    d = an * d + b; if (Math.abs(d) < FPMIN) d = FPMIN;
+    c = b + an / c; if (Math.abs(c) < FPMIN) c = FPMIN;
+    d = 1 / d;
+    const del = d * c;
+    h *= del;
+    if (Math.abs(del - 1) < EPS) break;
+  }
+  return Math.exp(-x + a * Math.log(x) - gln) * h;
+}
+
+// Regularized incomplete beta I_x(a, b)
+function pbeta(x, a, b) {
+  if (x <= 0) return 0;
+  if (x >= 1) return 1;
+  const bt = Math.exp(lgamma(a + b) - lgamma(a) - lgamma(b) + a * Math.log(x) + b * Math.log1p(-x));
+  if (x < (a + 1) / (a + b + 2)) return bt * betacf(x, a, b) / a;
+  return 1 - bt * betacf(1 - x, b, a) / b;
+}
+function betacf(x, a, b) {
+  const FPMIN = 1e-300;
+  const qab = a + b, qap = a + 1, qam = a - 1;
+  let c = 1, d = 1 - qab * x / qap;
+  if (Math.abs(d) < FPMIN) d = FPMIN;
+  d = 1 / d;
+  let h = d;
+  for (let m = 1; m <= 100000; m++) {
+    const m2 = 2 * m;
+    let aa = m * (b - m) * x / ((qam + m2) * (a + m2));
+    d = 1 + aa * d; if (Math.abs(d) < FPMIN) d = FPMIN;
+    c = 1 + aa / c; if (Math.abs(c) < FPMIN) c = FPMIN;
+    d = 1 / d; h *= d * c;
+    aa = -(a + m) * (qab + m) * x / ((a + m2) * (qap + m2));
+    d = 1 + aa * d; if (Math.abs(d) < FPMIN) d = FPMIN;
+    c = 1 + aa / c; if (Math.abs(c) < FPMIN) c = FPMIN;
+    d = 1 / d;
+    const del = d * c;
+    h *= del;
+    if (Math.abs(del - 1) < EPS) break;
+  }
+  return h;
+}
+
+// ---------- normal ----------
+
+function pnorm(x) {
+  if (x === 0) return 0.5;
+  const p = 0.5 * qgamma(0.5, x * x / 2); // = P(Z > |x|)
+  return x > 0 ? 1 - p : p;
+}
+
+// ---------- central distributions ----------
+
+function pt(t, df) {
+  const x = df / (df + t * t);
+  const p = 0.5 * pbeta(x, df / 2, 0.5);
+  return t > 0 ? 1 - p : p;
+}
+function pf(x, d1, d2) { // lower tail
+  if (x <= 0) return 0;
+  return pbeta(d1 * x / (d1 * x + d2), d1 / 2, d2 / 2);
+}
+function pchisq(x, k) { return pgamma(k / 2, x / 2); }
+
+// Generic quantile by bisection on a monotone increasing cdf over [0, inf)
+function qpos(cdf, p) {
+  let lo = 0, hi = 1;
+  while (cdf(hi) < p) { lo = hi; hi *= 2; if (hi > 1e12) break; }
+  for (let i = 0; i < 200; i++) {
+    const mid = 0.5 * (lo + hi);
+    if (cdf(mid) < p) lo = mid; else hi = mid;
+    if (hi - lo < 1e-13 * Math.max(1, hi)) break;
+  }
+  return 0.5 * (lo + hi);
+}
+function qt(p, df) { // p > 0.5 only needed; handle symmetry
+  if (p === 0.5) return 0;
+  if (p < 0.5) return -qt(1 - p, df);
+  return qpos((t) => pt(t, df), p);
+}
+function qf(p, d1, d2) { return qpos((x) => pf(x, d1, d2), p); }
+function qchisq(p, k) { return qpos((x) => pchisq(x, k), p); }
+
+// ---------- non-central distributions ----------
+
+// Poisson weights, iterate from the mode outward. fn(j, weight) returns the term to sum.
+function poissonMixture(mu, fn) {
+  if (mu <= 0) return fn(0, 1);
+  const mode = Math.floor(mu);
+  const logw = (j) => -mu + j * Math.log(mu) - lgamma(j + 1);
+  let sum = 0;
+  for (let j = mode; j < mode + 100000; j++) {
+    const w = Math.exp(logw(j));
+    sum += w * fn(j);
+    if (w < 1e-18 && j > mu) break;
+  }
+  for (let j = mode - 1; j >= 0; j--) {
+    const w = Math.exp(logw(j));
+    sum += w * fn(j);
+    if (w < 1e-18) break;
+  }
+  return sum;
+}
+
+// P(X > x) for non-central chi-square (df k, non-centrality lambda)
+function sfNcChisq(x, k, lambda) {
+  return poissonMixture(lambda / 2, (j) => qgamma(k / 2 + j, x / 2));
+}
+
+// P(F' > x) for non-central F
+function sfNcF(x, d1, d2, lambda) {
+  const y = d2 / (d2 + d1 * x); // = 1 - d1 x/(d1 x + d2)
+  return poissonMixture(lambda / 2, (j) => pbeta(y, d2 / 2, d1 / 2 + j));
+}
+
+// P(T' <= t) for non-central t, algorithm AS 243 (Lenth, 1989), as used in R (pnt)
+function pnt(t, df, delta) {
+  let negdel = false, tt = t, del = delta;
+  if (t < 0) { negdel = true; tt = -t; del = -delta; }
+  let tnc;
+  const x = tt * tt / (tt * tt + df);
+  if (x > 0) {
+    const lambda = del * del;
+    let p = 0.5 * Math.exp(-0.5 * lambda);
+    let q = Math.sqrt(2 / Math.PI) * p * del;
+    let s = 0.5 - p;
+    let a = 0.5;
+    const b = 0.5 * df;
+    const rxb = Math.pow(1 - x, b);
+    const albeta = 0.5 * Math.log(Math.PI) + lgamma(b) - lgamma(0.5 + b);
+    let xodd = pbeta(x, a, b);
+    let godd = 2 * rxb * Math.exp(a * Math.log(x) - albeta);
+    let tnc0 = b * x;
+    let xeven = tnc0 < 1e-16 ? tnc0 : 1 - rxb;
+    let geven = tnc0 * rxb;
+    tnc = p * xodd + q * xeven;
+    for (let it = 1; it <= 10000; it++) {
+      a += 1;
+      xodd -= godd;
+      xeven -= geven;
+      godd *= x * (a + b - 1) / a;
+      geven *= x * (a + b - 0.5) / (a + 0.5);
+      p *= lambda / (2 * it);
+      q *= lambda / (2 * it + 1);
+      tnc += p * xodd + q * xeven;
+      s -= p;
+      if (s < -1e-10) break;
+      if (s >= 0) {
+        const errbd = 2 * s * (xodd - godd);
+        if (Math.abs(errbd) < 1e-12) break;
+      }
+    }
+  } else {
+    tnc = 0;
+  }
+  tnc += pnorm(-del);
+  tnc = Math.min(tnc, 1);
+  return negdel ? 1 - tnc : tnc;
+}
+function sfNcT(t, df, delta) { return 1 - pnt(t, df, delta); }
+
+// ---------- exact power of the correlation test (bivariate normal model) ----------
+
+function hyp2f1Half(c, x) { // 2F1(1/2, 1/2; c; x)
+  let term = 1, sum = 1;
+  for (let k = 0; k < 20000; k++) {
+    term *= ((k + 0.5) * (k + 0.5)) / ((k + c) * (k + 1)) * x;
+    sum += term;
+    if (Math.abs(term) < 1e-17 * Math.abs(sum)) break;
+  }
+  return sum;
+}
+// density of the sample correlation r, N observations, population correlation rho (Hotelling / Fisher)
+function densityR(r, N, rho) {
+  const logConst = Math.log(N - 2) + lgamma(N - 1) - lgamma(N - 0.5) - Math.log(SQRT_2PI);
+  const logd = logConst
+    + ((N - 1) / 2) * Math.log1p(-rho * rho)
+    + ((N - 4) / 2) * Math.log1p(-r * r)
+    - (N - 1.5) * Math.log1p(-rho * r);
+  if (logd < -700) return 0;
+  return Math.exp(logd) * hyp2f1Half(N - 0.5, (1 + rho * r) / 2);
+}
+// 8-point Gauss-Legendre nodes/weights on [-1, 1]
+const GL_X = [0.1834346424956498, 0.5255324099163290, 0.7966664774136267, 0.9602898564975363];
+const GL_W = [0.3626837833783620, 0.3137066458778873, 0.2223810344533745, 0.1012285362903763];
+function integrate(f, a, b, panels) {
+  const h = (b - a) / panels;
+  let total = 0;
+  for (let i = 0; i < panels; i++) {
+    const mid = a + (i + 0.5) * h, half = h / 2;
+    let s = 0;
+    for (let j = 0; j < 4; j++) {
+      s += GL_W[j] * (f(mid + half * GL_X[j]) + f(mid - half * GL_X[j]));
+    }
+    total += s * half;
+  }
+  return total;
+}
+// Power of the test of H0: rho = 0 against rho = r (exact distribution). Integrates in Fisher's z = atanh(r).
+function powerCorrelationExact(rho, N, alpha, twoSided) {
+  const tcrit = qt(1 - (twoSided ? alpha / 2 : alpha), N - 2);
+  const rcrit = tcrit / Math.sqrt(tcrit * tcrit + N - 2);
+  const zc = Math.atanh(rcrit);
+  const zr = Math.atanh(rho);
+  const sd = 1 / Math.sqrt(N - 3);
+  const dens = (z) => { const r = Math.tanh(z); return densityR(r, N, rho) * (1 - r * r); };
+  const upper = Math.max(Math.abs(zr), zc) + 14 * sd + 0.5;
+  const tail = (a, b) => (b <= a ? 0 : integrate(dens, a, b, Math.max(20, Math.ceil((b - a) / (0.35 * sd)))));
+  let p = tail(zc, upper);
+  if (twoSided) p += tail(-upper, -zc);
+  return Math.min(1, p);
+}
+
+// Power and sample size engine for the 7 tests of v1.
+// Every test is described by: how to compute power from its parameters, and which parameter is the sample size.
+
+
+// ---- power functions (one per test) ----
+
+function powerT(d, df, lambda, alpha, tails) {
+  if (tails === 2) {
+    const c = qt(1 - alpha / 2, df);
+    return (1 - pnt(c, df, lambda)) + pnt(-c, df, lambda);
+  }
+  const c = qt(1 - alpha, df);
+  return 1 - pnt(c, df, lambda);
+}
+
+const TESTS = {
+  // t test, 2 independent groups (equal sizes). n = size of EACH group.
+  ttestIndependent: {
+    label: 'Two independent groups (t test)',
+    sizeParam: 'n', effectParam: 'd', minSize: 2, effectRange: [1e-4, 10],
+    defaults: { alpha: 0.05, tails: 2 },
+    power: (p) => powerT(p.d, 2 * p.n - 2, Math.abs(p.d) * Math.sqrt(p.n / 2), p.alpha, p.tails),
+    total: (p, n) => 2 * n,
+  },
+  // t test, one sample or paired. n = total number of observations (or pairs).
+  ttestOneSample: {
+    label: 'One sample / paired (t test)',
+    sizeParam: 'n', effectParam: 'd', minSize: 2, effectRange: [1e-4, 10],
+    defaults: { alpha: 0.05, tails: 2 },
+    power: (p) => powerT(p.d, p.n - 1, Math.abs(p.d) * Math.sqrt(p.n), p.alpha, p.tails),
+    total: (p, n) => n,
+  },
+  // One-way ANOVA between subjects. n = size of EACH group.
+  anovaBetween: {
+    label: 'One-way ANOVA (between subjects)',
+    sizeParam: 'n', effectParam: 'f', minSize: 2, effectRange: [1e-4, 10],
+    defaults: { alpha: 0.05, k: 3 },
+    power: (p) => {
+      const N = p.n * p.k, d1 = p.k - 1, d2 = N - p.k;
+      return sfNcF(qf(1 - p.alpha, d1, d2), d1, d2, p.f * p.f * N);
+    },
+    total: (p, n) => n * p.k,
+  },
+  // Repeated measures ANOVA, one group, m measurements. n = number of participants.
+  anovaRepeated: {
+    label: 'Repeated measures ANOVA (one group)',
+    sizeParam: 'n', effectParam: 'f', minSize: 2, effectRange: [1e-4, 10],
+    defaults: { alpha: 0.05, m: 3, rho: 0.5, eps: 1 },
+    power: (p) => {
+      const d1 = (p.m - 1) * p.eps, d2 = (p.n - 1) * (p.m - 1) * p.eps;
+      const lambda = p.f * p.f * p.n * p.m * p.eps / (1 - p.rho);
+      return sfNcF(qf(1 - p.alpha, d1, d2), d1, d2, lambda);
+    },
+    total: (p, n) => n,
+  },
+  // Pearson correlation, exact distribution (bivariate normal model). n = total sample size.
+  correlation: {
+    label: 'Pearson correlation',
+    sizeParam: 'n', effectParam: 'r', minSize: 5, effectRange: [1e-3, 0.99],
+    defaults: { alpha: 0.05, tails: 2 },
+    power: (p) => powerCorrelationExact(Math.abs(p.r), p.n, p.alpha, p.tails === 2),
+    total: (p, n) => n,
+  },
+  // Multiple linear regression, R2 deviation from zero (fixed model). n = total sample size.
+  regression: {
+    label: 'Multiple linear regression (R2 deviation from zero)',
+    sizeParam: 'n', effectParam: 'f2', minSize: null, effectRange: [1e-4, 10],
+    defaults: { alpha: 0.05, p: 3 },
+    power: (p) => {
+      const d1 = p.p, d2 = p.n - p.p - 1;
+      return sfNcF(qf(1 - p.alpha, d1, d2), d1, d2, p.f2 * p.n);
+    },
+    total: (p, n) => n,
+  },
+  // Chi-square test (goodness of fit / independence). n = total sample size.
+  chisquare: {
+    label: 'Chi-square test',
+    sizeParam: 'n', effectParam: 'w', minSize: 2, effectRange: [1e-4, 5],
+    defaults: { alpha: 0.05, df: 2 },
+    power: (p) => sfNcChisq(qchisq(1 - p.alpha, p.df), p.df, p.w * p.w * p.n),
+    total: (p, n) => n,
+  },
+};
+
+function spec(test) {
+  const t = TESTS[test];
+  if (!t) throw new Error(`Unknown test: ${test}`);
+  return t;
+}
+function minSizeFor(test, params) {
+  const t = spec(test);
+  return t.minSize ?? (params.p + 2);
+}
+
+// ---- public API ----
+
+// Power for given parameters (sample size included in params).
+function power(test, params) {
+  const t = spec(test);
+  const p = { ...t.defaults, ...params };
+  return t.power(p);
+}
+
+// Smallest sample size reaching the target power. params = everything except the sample size.
+function solveN(test, params, target = 0.8, maxSize = 1e6) {
+  const t = spec(test);
+  const p = { ...t.defaults, ...params };
+  const f = (n) => t.power({ ...p, [t.sizeParam]: n });
+  let lo = minSizeFor(test, p);
+  if (f(lo) >= target) return finish(lo);
+  let hi = Math.max(lo * 2, 8);
+  while (f(hi) < target) {
+    lo = hi; hi *= 2;
+    if (hi > maxSize) throw new Error('Required sample size is too large (effect too small).');
+  }
+  while (hi - lo > 1) { // invariant: f(lo) < target <= f(hi)
+    const mid = Math.floor((lo + hi) / 2);
+    if (f(mid) >= target) hi = mid; else lo = mid;
+  }
+  return finish(hi);
+  function finish(n) {
+    // safety: make sure that n is minimal even if power is not perfectly monotone numerically
+    const min = minSizeFor(test, p);
+    while (n > min && f(n - 1) >= target) n--;
+    return { n, total: t.total(p, n), power: f(n) };
+  }
+}
+
+// Smallest detectable effect for a given sample size and target power. params must include the sample size.
+function solveEffect(test, params, target = 0.8) {
+  const t = spec(test);
+  const p = { ...t.defaults, ...params };
+  const f = (e) => t.power({ ...p, [t.effectParam]: e });
+  let [lo, hi] = t.effectRange;
+  if (f(hi) < target) throw new Error('Target power cannot be reached with this sample size.');
+  for (let i = 0; i < 200; i++) {
+    const mid = 0.5 * (lo + hi);
+    if (f(mid) < target) lo = mid; else hi = mid;
+    if (hi - lo < 1e-10) break;
+  }
+  return { effect: hi, power: f(hi) };
+}
+
+// Power curve: list of {n, total, power} for n from nMin to nMax.
+function curve(test, params, nMin, nMax, points = 40) {
+  const t = spec(test);
+  const p = { ...t.defaults, ...params };
+  const out = [];
+  const step = Math.max(1, Math.round((nMax - nMin) / (points - 1)));
+  for (let n = nMin; n <= nMax; n += step) {
+    out.push({ n, total: t.total(p, n), power: t.power({ ...p, [t.sizeParam]: n }) });
+  }
+  return out;
+}
+
+return { solveN, solveEffect, power, curve, TESTS, stats:{ pnt, sfNcF, sfNcChisq, qt, qf, qchisq } };
+})();
+</script>
+<script>
+const REF = {
+ "cases": [
+  {
+   "id": "T1-1",
+   "test": "ttestIndependent",
+   "params": {
+    "d": 0.2,
+    "alpha": 0.05,
+    "tails": 2
+   },
+   "target": 0.8,
+   "expectedN": 394,
+   "expectedPower": 0.8005931284024348
+  },
+  {
+   "id": "T1-2",
+   "test": "ttestIndependent",
+   "params": {
+    "d": 0.5,
+    "alpha": 0.05,
+    "tails": 2
+   },
+   "target": 0.8,
+   "expectedN": 64,
+   "expectedPower": 0.8014595579222541
+  },
+  {
+   "id": "T1-3",
+   "test": "ttestIndependent",
+   "params": {
+    "d": 0.8,
+    "alpha": 0.05,
+    "tails": 2
+   },
+   "target": 0.8,
+   "expectedN": 26,
+   "expectedPower": 0.8074866151465276
+  },
+  {
+   "id": "T1-4",
+   "test": "ttestIndependent",
+   "params": {
+    "d": 0.5,
+    "alpha": 0.05,
+    "tails": 2
+   },
+   "target": 0.9,
+   "expectedN": 86,
+   "expectedPower": 0.9032299799904953
+  },
+  {
+   "id": "T1-5",
+   "test": "ttestIndependent",
+   "params": {
+    "d": 0.5,
+    "alpha": 0.01,
+    "tails": 2
+   },
+   "target": 0.8,
+   "expectedN": 96,
+   "expectedPower": 0.8045473255128313
+  },
+  {
+   "id": "T1-6",
+   "test": "ttestIndependent",
+   "params": {
+    "d": 0.5,
+    "alpha": 0.05,
+    "tails": 1
+   },
+   "target": 0.8,
+   "expectedN": 51,
+   "expectedPower": 0.8058985990939889
+  },
+  {
+   "id": "T1-7",
+   "test": "ttestIndependent",
+   "params": {
+    "d": 0.3,
+    "alpha": 0.05,
+    "tails": 2
+   },
+   "target": 0.95,
+   "expectedN": 290,
+   "expectedPower": 0.9501701622878309
+  },
+  {
+   "id": "T1-8",
+   "test": "ttestIndependent",
+   "params": {
+    "d": 1.0,
+    "alpha": 0.05,
+    "tails": 2
+   },
+   "target": 0.8,
+   "expectedN": 17,
+   "expectedPower": 0.8070367151472198
+  },
+  {
+   "id": "T1-9",
+   "test": "ttestIndependent",
+   "params": {
+    "d": 0.4,
+    "alpha": 0.01,
+    "tails": 1
+   },
+   "target": 0.9,
+   "expectedN": 165,
+   "expectedPower": 0.9017906147730657
+  },
+  {
+   "id": "T1-10",
+   "test": "ttestIndependent",
+   "params": {
+    "d": 0.25,
+    "alpha": 0.1,
+    "tails": 2
+   },
+   "target": 0.8,
+   "expectedN": 199,
+   "expectedPower": 0.8008577183700588
+  },
+  {
+   "id": "T2-1",
+   "test": "ttestOneSample",
+   "params": {
+    "d": 0.2,
+    "alpha": 0.05,
+    "tails": 2
+   },
+   "target": 0.8,
+   "expectedN": 199,
+   "expectedPower": 0.8016910240370655
+  },
+  {
+   "id": "T2-2",
+   "test": "ttestOneSample",
+   "params": {
+    "d": 0.5,
+    "alpha": 0.05,
+    "tails": 2
+   },
+   "target": 0.8,
+   "expectedN": 34,
+   "expectedPower": 0.8077775012792738
+  },
+  {
+   "id": "T2-3",
+   "test": "ttestOneSample",
+   "params": {
+    "d": 0.8,
+    "alpha": 0.05,
+    "tails": 2
+   },
+   "target": 0.8,
+   "expectedN": 15,
+   "expectedPower": 0.8213105387241096
+  },
+  {
+   "id": "T2-4",
+   "test": "ttestOneSample",
+   "params": {
+    "d": 0.5,
+    "alpha": 0.05,
+    "tails": 2
+   },
+   "target": 0.9,
+   "expectedN": 44,
+   "expectedPower": 0.9000305933314601
+  },
+  {
+   "id": "T2-5",
+   "test": "ttestOneSample",
+   "params": {
+    "d": 0.5,
+    "alpha": 0.01,
+    "tails": 2
+   },
+   "target": 0.8,
+   "expectedN": 51,
+   "expectedPower": 0.8093891695593333
+  },
+  {
+   "id": "T2-6",
+   "test": "ttestOneSample",
+   "params": {
+    "d": 0.5,
+    "alpha": 0.05,
+    "tails": 1
+   },
+   "target": 0.8,
+   "expectedN": 27,
+   "expectedPower": 0.8118315517081682
+  },
+  {
+   "id": "T2-7",
+   "test": "ttestOneSample",
+   "params": {
+    "d": 0.3,
+    "alpha": 0.05,
+    "tails": 2
+   },
+   "target": 0.95,
+   "expectedN": 147,
+   "expectedPower": 0.9508665485637599
+  },
+  {
+   "id": "T2-8",
+   "test": "ttestOneSample",
+   "params": {
+    "d": 1.0,
+    "alpha": 0.05,
+    "tails": 2
+   },
+   "target": 0.8,
+   "expectedN": 10,
+   "expectedPower": 0.8030968566327219
+  },
+  {
+   "id": "T2-9",
+   "test": "ttestOneSample",
+   "params": {
+    "d": 0.4,
+    "alpha": 0.01,
+    "tails": 1
+   },
+   "target": 0.9,
+   "expectedN": 85,
+   "expectedPower": 0.9034910099701621
+  },
+  {
+   "id": "T2-10",
+   "test": "ttestOneSample",
+   "params": {
+    "d": 0.25,
+    "alpha": 0.1,
+    "tails": 2
+   },
+   "target": 0.8,
+   "expectedN": 101,
+   "expectedPower": 0.8025100452885955
+  },
+  {
+   "id": "T3-1",
+   "test": "anovaBetween",
+   "params": {
+    "f": 0.1,
+    "k": 3,
+    "alpha": 0.05
+   },
+   "target": 0.8,
+   "expectedN": 323,
+   "expectedPower": 0.8011010319256794
+  },
+  {
+   "id": "T3-2",
+   "test": "anovaBetween",
+   "params": {
+    "f": 0.25,
+    "k": 3,
+    "alpha": 0.05
+   },
+   "target": 0.8,
+   "expectedN": 53,
+   "expectedPower": 0.8048872853010698
+  },
+  {
+   "id": "T3-3",
+   "test": "anovaBetween",
+   "params": {
+    "f": 0.4,
+    "k": 3,
+    "alpha": 0.05
+   },
+   "target": 0.8,
+   "expectedN": 22,
+   "expectedPower": 0.8180744237014581
+  },
+  {
+   "id": "T3-4",
+   "test": "anovaBetween",
+   "params": {
+    "f": 0.25,
+    "k": 4,
+    "alpha": 0.05
+   },
+   "target": 0.8,
+   "expectedN": 45,
+   "expectedPower": 0.8039869128651759
+  },
+  {
+   "id": "T3-5",
+   "test": "anovaBetween",
+   "params": {
+    "f": 0.25,
+    "k": 3,
+    "alpha": 0.05
+   },
+   "target": 0.9,
+   "expectedN": 69,
+   "expectedPower": 0.9022416733159733
+  },
+  {
+   "id": "T3-6",
+   "test": "anovaBetween",
+   "params": {
+    "f": 0.25,
+    "k": 3,
+    "alpha": 0.01
+   },
+   "target": 0.8,
+   "expectedN": 76,
+   "expectedPower": 0.8029053714625839
+  },
+  {
+   "id": "T3-7",
+   "test": "anovaBetween",
+   "params": {
+    "f": 0.25,
+    "k": 5,
+    "alpha": 0.05
+   },
+   "target": 0.95,
+   "expectedN": 61,
+   "expectedPower": 0.9521313274143564
+  },
+  {
+   "id": "T3-8",
+   "test": "anovaBetween",
+   "params": {
+    "f": 0.4,
+    "k": 2,
+    "alpha": 0.05
+   },
+   "target": 0.8,
+   "expectedN": 26,
+   "expectedPower": 0.8074866151465274
+  },
+  {
+   "id": "T3-9",
+   "test": "anovaBetween",
+   "params": {
+    "f": 0.15,
+    "k": 6,
+    "alpha": 0.05
+   },
+   "target": 0.8,
+   "expectedN": 96,
+   "expectedPower": 0.80026079136193
+  },
+  {
+   "id": "T3-10",
+   "test": "anovaBetween",
+   "params": {
+    "f": 0.25,
+    "k": 3,
+    "alpha": 0.1
+   },
+   "target": 0.8,
+   "expectedN": 42,
+   "expectedPower": 0.8008667635096914
+  },
+  {
+   "id": "T4-1",
+   "test": "anovaRepeated",
+   "params": {
+    "f": 0.25,
+    "m": 4,
+    "rho": 0.5,
+    "eps": 1,
+    "alpha": 0.05
+   },
+   "target": 0.95,
+   "expectedN": 36,
+   "expectedPower": 0.9519862767949739
+  },
+  {
+   "id": "T4-2",
+   "test": "anovaRepeated",
+   "params": {
+    "f": 0.25,
+    "m": 3,
+    "rho": 0.5,
+    "eps": 1,
+    "alpha": 0.05
+   },
+   "target": 0.8,
+   "expectedN": 28,
+   "expectedPower": 0.8124546105447642
+  },
+  {
+   "id": "T4-3",
+   "test": "anovaRepeated",
+   "params": {
+    "f": 0.25,
+    "m": 4,
+    "rho": 0.5,
+    "eps": 1,
+    "alpha": 0.05
+   },
+   "target": 0.8,
+   "expectedN": 24,
+   "expectedPower": 0.8168415201528496
+  },
+  {
+   "id": "T4-4",
+   "test": "anovaRepeated",
+   "params": {
+    "f": 0.4,
+    "m": 3,
+    "rho": 0.5,
+    "eps": 1,
+    "alpha": 0.05
+   },
+   "target": 0.8,
+   "expectedN": 12,
+   "expectedPower": 0.8162037608996106
+  },
+  {
+   "id": "T4-5",
+   "test": "anovaRepeated",
+   "params": {
+    "f": 0.1,
+    "m": 5,
+    "rho": 0.5,
+    "eps": 1,
+    "alpha": 0.05
+   },
+   "target": 0.8,
+   "expectedN": 121,
+   "expectedPower": 0.8017185088407935
+  },
+  {
+   "id": "T4-6",
+   "test": "anovaRepeated",
+   "params": {
+    "f": 0.25,
+    "m": 4,
+    "rho": 0.3,
+    "eps": 1,
+    "alpha": 0.05
+   },
+   "target": 0.8,
+   "expectedN": 32,
+   "expectedPower": 0.8021958472815612
+  },
+  {
+   "id": "T4-7",
+   "test": "anovaRepeated",
+   "params": {
+    "f": 0.25,
+    "m": 4,
+    "rho": 0.7,
+    "eps": 1,
+    "alpha": 0.05
+   },
+   "target": 0.8,
+   "expectedN": 15,
+   "expectedPower": 0.8185929302622013
+  },
+  {
+   "id": "T4-8",
+   "test": "anovaRepeated",
+   "params": {
+    "f": 0.25,
+    "m": 4,
+    "rho": 0.5,
+    "eps": 0.75,
+    "alpha": 0.05
+   },
+   "target": 0.8,
+   "expectedN": 29,
+   "expectedPower": 0.8142219376540337
+  },
+  {
+   "id": "T4-9",
+   "test": "anovaRepeated",
+   "params": {
+    "f": 0.25,
+    "m": 3,
+    "rho": 0.5,
+    "eps": 1,
+    "alpha": 0.01
+   },
+   "target": 0.9,
+   "expectedN": 49,
+   "expectedPower": 0.9015983604144384
+  },
+  {
+   "id": "T4-10",
+   "test": "anovaRepeated",
+   "params": {
+    "f": 0.25,
+    "m": 6,
+    "rho": 0.5,
+    "eps": 0.6,
+    "alpha": 0.05
+   },
+   "target": 0.9,
+   "expectedN": 33,
+   "expectedPower": 0.9018543381223781
+  },
+  {
+   "id": "T5-1",
+   "test": "correlation",
+   "params": {
+    "r": 0.1,
+    "alpha": 0.05,
+    "tails": 2
+   },
+   "target": 0.8,
+   "expectedN": 782,
+   "expectedPower": 0.8001843072144265
+  },
+  {
+   "id": "T5-2",
+   "test": "correlation",
+   "params": {
+    "r": 0.3,
+    "alpha": 0.05,
+    "tails": 2
+   },
+   "target": 0.8,
+   "expectedN": 84,
+   "expectedPower": 0.8003389534269348
+  },
+  {
+   "id": "T5-3",
+   "test": "correlation",
+   "params": {
+    "r": 0.5,
+    "alpha": 0.05,
+    "tails": 2
+   },
+   "target": 0.8,
+   "expectedN": 29,
+   "expectedPower": 0.8139420177817179
+  },
+  {
+   "id": "T5-4",
+   "test": "correlation",
+   "params": {
+    "r": 0.3,
+    "alpha": 0.05,
+    "tails": 2
+   },
+   "target": 0.9,
+   "expectedN": 112,
+   "expectedPower": 0.9008078090084954
+  },
+  {
+   "id": "T5-5",
+   "test": "correlation",
+   "params": {
+    "r": 0.3,
+    "alpha": 0.01,
+    "tails": 2
+   },
+   "target": 0.8,
+   "expectedN": 125,
+   "expectedPower": 0.802777596437963
+  },
+  {
+   "id": "T5-6",
+   "test": "correlation",
+   "params": {
+    "r": 0.3,
+    "alpha": 0.05,
+    "tails": 1
+   },
+   "target": 0.8,
+   "expectedN": 67,
+   "expectedPower": 0.8032713939583218
+  },
+  {
+   "id": "T5-7",
+   "test": "correlation",
+   "params": {
+    "r": 0.2,
+    "alpha": 0.05,
+    "tails": 2
+   },
+   "target": 0.95,
+   "expectedN": 319,
+   "expectedPower": 0.9504516147513912
+  },
+  {
+   "id": "T5-8",
+   "test": "correlation",
+   "params": {
+    "r": 0.7,
+    "alpha": 0.05,
+    "tails": 2
+   },
+   "target": 0.8,
+   "expectedN": 13,
+   "expectedPower": 0.8169486743153579
+  },
+  {
+   "id": "T5-9",
+   "test": "correlation",
+   "params": {
+    "r": 0.4,
+    "alpha": 0.01,
+    "tails": 1
+   },
+   "target": 0.9,
+   "expectedN": 75,
+   "expectedPower": 0.9011571625169411
+  },
+  {
+   "id": "T5-10",
+   "test": "correlation",
+   "params": {
+    "r": 0.25,
+    "alpha": 0.1,
+    "tails": 2
+   },
+   "target": 0.8,
+   "expectedN": 97,
+   "expectedPower": 0.8014058716672973
+  },
+  {
+   "id": "T6-1",
+   "test": "regression",
+   "params": {
+    "f2": 0.02,
+    "p": 3,
+    "alpha": 0.05
+   },
+   "target": 0.8,
+   "expectedN": 550,
+   "expectedPower": 0.8007600352440287
+  },
+  {
+   "id": "T6-2",
+   "test": "regression",
+   "params": {
+    "f2": 0.15,
+    "p": 5,
+    "alpha": 0.05
+   },
+   "target": 0.8,
+   "expectedN": 92,
+   "expectedPower": 0.8041921362300529
+  },
+  {
+   "id": "T6-3",
+   "test": "regression",
+   "params": {
+    "f2": 0.35,
+    "p": 5,
+    "alpha": 0.05
+   },
+   "target": 0.8,
+   "expectedN": 43,
+   "expectedPower": 0.8057222336110313
+  },
+  {
+   "id": "T6-4",
+   "test": "regression",
+   "params": {
+    "f2": 0.15,
+    "p": 2,
+    "alpha": 0.05
+   },
+   "target": 0.8,
+   "expectedN": 68,
+   "expectedPower": 0.8044183469748389
+  },
+  {
+   "id": "T6-5",
+   "test": "regression",
+   "params": {
+    "f2": 0.15,
+    "p": 10,
+    "alpha": 0.05
+   },
+   "target": 0.8,
+   "expectedN": 118,
+   "expectedPower": 0.8012596992501376
+  },
+  {
+   "id": "T6-6",
+   "test": "regression",
+   "params": {
+    "f2": 0.15,
+    "p": 5,
+    "alpha": 0.05
+   },
+   "target": 0.9,
+   "expectedN": 116,
+   "expectedPower": 0.901584132557804
+  },
+  {
+   "id": "T6-7",
+   "test": "regression",
+   "params": {
+    "f2": 0.15,
+    "p": 5,
+    "alpha": 0.01
+   },
+   "target": 0.8,
+   "expectedN": 127,
+   "expectedPower": 0.8009762063922715
+  },
+  {
+   "id": "T6-8",
+   "test": "regression",
+   "params": {
+    "f2": 0.1,
+    "p": 4,
+    "alpha": 0.05
+   },
+   "target": 0.95,
+   "expectedN": 191,
+   "expectedPower": 0.9505291584028502
+  },
+  {
+   "id": "T6-9",
+   "test": "regression",
+   "params": {
+    "f2": 0.25,
+    "p": 8,
+    "alpha": 0.05
+   },
+   "target": 0.8,
+   "expectedN": 69,
+   "expectedPower": 0.8061294432852935
+  },
+  {
+   "id": "T6-10",
+   "test": "regression",
+   "params": {
+    "f2": 0.15,
+    "p": 3,
+    "alpha": 0.1
+   },
+   "target": 0.8,
+   "expectedN": 62,
+   "expectedPower": 0.8006313937901979
+  },
+  {
+   "id": "T7-1",
+   "test": "chisquare",
+   "params": {
+    "w": 0.1,
+    "df": 1,
+    "alpha": 0.05
+   },
+   "target": 0.8,
+   "expectedN": 785,
+   "expectedPower": 0.800056926879825
+  },
+  {
+   "id": "T7-2",
+   "test": "chisquare",
+   "params": {
+    "w": 0.3,
+    "df": 2,
+    "alpha": 0.05
+   },
+   "target": 0.8,
+   "expectedN": 108,
+   "expectedPower": 0.8036938981998232
+  },
+  {
+   "id": "T7-3",
+   "test": "chisquare",
+   "params": {
+    "w": 0.5,
+    "df": 3,
+    "alpha": 0.05
+   },
+   "target": 0.8,
+   "expectedN": 44,
+   "expectedPower": 0.8038778676620226
+  },
+  {
+   "id": "T7-4",
+   "test": "chisquare",
+   "params": {
+    "w": 0.3,
+    "df": 1,
+    "alpha": 0.05
+   },
+   "target": 0.8,
+   "expectedN": 88,
+   "expectedPower": 0.8035274844561178
+  },
+  {
+   "id": "T7-5",
+   "test": "chisquare",
+   "params": {
+    "w": 0.3,
+    "df": 4,
+    "alpha": 0.05
+   },
+   "target": 0.8,
+   "expectedN": 133,
+   "expectedPower": 0.8013043469103786
+  },
+  {
+   "id": "T7-6",
+   "test": "chisquare",
+   "params": {
+    "w": 0.3,
+    "df": 2,
+    "alpha": 0.05
+   },
+   "target": 0.9,
+   "expectedN": 141,
+   "expectedPower": 0.9008625602635618
+  },
+  {
+   "id": "T7-7",
+   "test": "chisquare",
+   "params": {
+    "w": 0.3,
+    "df": 2,
+    "alpha": 0.01
+   },
+   "target": 0.8,
+   "expectedN": 155,
+   "expectedPower": 0.8025348628927814
+  },
+  {
+   "id": "T7-8",
+   "test": "chisquare",
+   "params": {
+    "w": 0.2,
+    "df": 6,
+    "alpha": 0.05
+   },
+   "target": 0.8,
+   "expectedN": 341,
+   "expectedPower": 0.8005383117000532
+  },
+  {
+   "id": "T7-9",
+   "test": "chisquare",
+   "params": {
+    "w": 0.3,
+    "df": 2,
+    "alpha": 0.05
+   },
+   "target": 0.95,
+   "expectedN": 172,
+   "expectedPower": 0.9504692442515112
+  },
+  {
+   "id": "T7-10",
+   "test": "chisquare",
+   "params": {
+    "w": 0.4,
+    "df": 3,
+    "alpha": 0.1
+   },
+   "target": 0.8,
+   "expectedN": 55,
+   "expectedPower": 0.8000993376166211
+  }
+ ],
+ "dist": [
+  {
+   "kind": "nct_cdf",
+   "t": -3.981765421925128,
+   "df": 143,
+   "delta": 5.405564355911224,
+   "expected": 8.147139419306695e-17
+  },
+  {
+   "kind": "nct_cdf",
+   "t": -1.634359671853204,
+   "df": 155,
+   "delta": 5.383793365646927,
+   "expected": 1.4152348264886842e-12
+  },
+  {
+   "kind": "nct_cdf",
+   "t": -0.27121209083174236,
+   "df": 261,
+   "delta": 3.9324311258453015,
+   "expected": 1.3164912688870225e-05
+  },
+  {
+   "kind": "nct_cdf",
+   "t": -5.614172414597043,
+   "df": 128,
+   "delta": 0.5951242520767135,
+   "expected": 2.286117766940674e-09
+  },
+  {
+   "kind": "nct_cdf",
+   "t": -1.38375596901271,
+   "df": 260,
+   "delta": 0.4577197586313382,
+   "expected": 0.033121609849401296
+  },
+  {
+   "kind": "nct_cdf",
+   "t": -1.7552723899169704,
+   "df": 226,
+   "delta": 3.4611444411408527,
+   "expected": 1.0130440367773835e-07
+  },
+  {
+   "kind": "nct_cdf",
+   "t": -0.35641818974019124,
+   "df": 39,
+   "delta": -4.391499633034023,
+   "expected": 0.999972591352474
+  },
+  {
+   "kind": "nct_cdf",
+   "t": -2.327613233814107,
+   "df": 137,
+   "delta": -3.5585371118862046,
+   "expected": 0.8893620341878913
+  },
+  {
+   "kind": "nct_cdf",
+   "t": 0.7926736420428906,
+   "df": 8,
+   "delta": -2.635094904167521,
+   "expected": 0.9995867721988726
+  },
+  {
+   "kind": "nct_cdf",
+   "t": 7.463200711293014,
+   "df": 225,
+   "delta": 5.768846397614864,
+   "expected": 0.9441999333708452
+  },
+  {
+   "kind": "nct_cdf",
+   "t": -2.1235231433648085,
+   "df": 30,
+   "delta": 0.4947222665692106,
+   "expected": 0.006020221130009427
+  },
+  {
+   "kind": "nct_cdf",
+   "t": 7.578955785025856,
+   "df": 218,
+   "delta": -4.072175894698478,
+   "expected": 1.0
+  },
+  {
+   "kind": "nct_cdf",
+   "t": 2.728856577525006,
+   "df": 128,
+   "delta": -4.609612650350757,
+   "expected": 0.9999999999997612
+  },
+  {
+   "kind": "nct_cdf",
+   "t": 2.582046214742567,
+   "df": 156,
+   "delta": 3.3201973721075753,
+   "expected": 0.23132039864923737
+  },
+  {
+   "kind": "nct_cdf",
+   "t": 1.4002496856403033,
+   "df": 232,
+   "delta": -5.524885480029566,
+   "expected": 0.9999999999975624
+  },
+  {
+   "kind": "nct_cdf",
+   "t": -5.127105891901742,
+   "df": 275,
+   "delta": -0.4879694053751553,
+   "expected": 2.9633109854155853e-06
+  },
+  {
+   "kind": "nct_cdf",
+   "t": 2.301174253459976,
+   "df": 138,
+   "delta": 4.231594061767881,
+   "expected": 0.02766649009837847
+  },
+  {
+   "kind": "nct_cdf",
+   "t": 5.758341294439724,
+   "df": 193,
+   "delta": -2.8788306271533215,
+   "expected": 1.0
+  },
+  {
+   "kind": "nct_cdf",
+   "t": 4.54242290783049,
+   "df": 175,
+   "delta": 0.1306666135983967,
+   "expected": 0.9999907845179732
+  },
+  {
+   "kind": "nct_cdf",
+   "t": 5.474774067669877,
+   "df": 154,
+   "delta": -4.224935570580522,
+   "expected": 0.9999999999999999
+  },
+  {
+   "kind": "nct_cdf",
+   "t": -3.317372373718107,
+   "df": 23,
+   "delta": 3.4451632986576115,
+   "expected": 4.503705930869635e-10
+  },
+  {
+   "kind": "nct_cdf",
+   "t": -3.3214650351991963,
+   "df": 205,
+   "delta": 3.62836993361436,
+   "expected": 3.5432581348138203e-12
+  },
+  {
+   "kind": "nct_cdf",
+   "t": 6.0579689464873585,
+   "df": 145,
+   "delta": 4.262723691444842,
+   "expected": 0.9537560402915308
+  },
+  {
+   "kind": "nct_cdf",
+   "t": 0.6067360710230627,
+   "df": 27,
+   "delta": 4.5184451569989665,
+   "expected": 4.731606440875239e-05
+  },
+  {
+   "kind": "nct_cdf",
+   "t": 3.0400925380492687,
+   "df": 186,
+   "delta": -5.914898056762005,
+   "expected": 1.0
+  },
+  {
+   "kind": "ncf_sf",
+   "x": 1.5267435528289495,
+   "d1": 6.039365684560852,
+   "d2": 335.0498405176083,
+   "lambda_": 16.984481859136075,
+   "expected": 0.9634474487997968
+  },
+  {
+   "kind": "ncf_sf",
+   "x": 1.1579915334007116,
+   "d1": 5.4753196604661145,
+   "d2": 322.99665909227883,
+   "lambda_": 57.82388528341376,
+   "expected": 0.9999999856524769
+  },
+  {
+   "kind": "ncf_sf",
+   "x": 3.6601617538790743,
+   "d1": 4.375486717395356,
+   "d2": 358.4127655674885,
+   "lambda_": 25.420742726031694,
+   "expected": 0.9198868099904262
+  },
+  {
+   "kind": "ncf_sf",
+   "x": 5.01290437847331,
+   "d1": 1.1714347424535423,
+   "d2": 271.0166554254109,
+   "lambda_": 55.15340831606597,
+   "expected": 0.9999997096494088
+  },
+  {
+   "kind": "ncf_sf",
+   "x": 4.68054689370865,
+   "d1": 7.198641866969627,
+   "d2": 265.8403753056067,
+   "lambda_": 14.808580807866337,
+   "expected": 0.10522818375056203
+  },
+  {
+   "kind": "ncf_sf",
+   "x": 5.005280536343268,
+   "d1": 2.4817231982525736,
+   "d2": 333.35355969246217,
+   "lambda_": 3.856803561989018,
+   "expected": 0.10367513899617939
+  },
+  {
+   "kind": "ncf_sf",
+   "x": 4.240621101083125,
+   "d1": 2.151550865318709,
+   "d2": 153.18306361617354,
+   "lambda_": 19.072616176762164,
+   "expected": 0.931692149350166
+  },
+  {
+   "kind": "ncf_sf",
+   "x": 1.7962198626755785,
+   "d1": 2.2500031472206032,
+   "d2": 161.52118407570964,
+   "lambda_": 0.44889324696805866,
+   "expected": 0.22575323238187528
+  },
+  {
+   "kind": "ncf_sf",
+   "x": 2.468418338353234,
+   "d1": 3.948321699602687,
+   "d2": 46.83888849939316,
+   "lambda_": 38.02628076758981,
+   "expected": 0.9993444435225445
+  },
+  {
+   "kind": "ncf_sf",
+   "x": 5.243726882160535,
+   "d1": 6.077057566533672,
+   "d2": 263.27707437201576,
+   "lambda_": 25.93048225176663,
+   "expected": 0.4725437707706063
+  },
+  {
+   "kind": "ncf_sf",
+   "x": 3.398914951110197,
+   "d1": 5.4249458225011695,
+   "d2": 325.05836908198813,
+   "lambda_": 20.57350396401277,
+   "expected": 0.7701600732148748
+  },
+  {
+   "kind": "ncf_sf",
+   "x": 1.7641445631944856,
+   "d1": 2.374078195803274,
+   "d2": 398.475770096858,
+   "lambda_": 14.668606311948993,
+   "expected": 0.97863844790037
+  },
+  {
+   "kind": "ncf_sf",
+   "x": 4.277993352893564,
+   "d1": 1.5123305067367618,
+   "d2": 106.83223200371094,
+   "lambda_": 45.81139909938879,
+   "expected": 0.9999880672745383
+  },
+  {
+   "kind": "ncf_sf",
+   "x": 4.0904102042631765,
+   "d1": 1.900712486220186,
+   "d2": 153.61420806409723,
+   "lambda_": 25.31319153758603,
+   "expected": 0.9902811050373987
+  },
+  {
+   "kind": "ncf_sf",
+   "x": 4.4408995787805114,
+   "d1": 4.191502741306242,
+   "d2": 236.6747390960849,
+   "lambda_": 50.39710775617565,
+   "expected": 0.9987110818241717
+  },
+  {
+   "kind": "ncf_sf",
+   "x": 0.9254875848381714,
+   "d1": 3.5550508445599127,
+   "d2": 182.1165421910713,
+   "lambda_": 22.125204224431396,
+   "expected": 0.9995279648318293
+  },
+  {
+   "kind": "ncf_sf",
+   "x": 2.084372795273645,
+   "d1": 2.422690808611776,
+   "d2": 117.10356313293177,
+   "lambda_": 18.916620346577904,
+   "expected": 0.9895039438532679
+  },
+  {
+   "kind": "ncf_sf",
+   "x": 4.80946350458499,
+   "d1": 5.0368980137706645,
+   "d2": 388.8175403698031,
+   "lambda_": 46.502381681931546,
+   "expected": 0.9865512757363516
+  },
+  {
+   "kind": "ncf_sf",
+   "x": 4.2308918860483615,
+   "d1": 6.3148795037770595,
+   "d2": 240.8101535568838,
+   "lambda_": 55.06976620453767,
+   "expected": 0.9954635481753944
+  },
+  {
+   "kind": "ncf_sf",
+   "x": 1.5131366734399059,
+   "d1": 4.502495015158097,
+   "d2": 35.44810435771281,
+   "lambda_": 29.35810870242288,
+   "expected": 0.9990910524826933
+  },
+  {
+   "kind": "ncf_sf",
+   "x": 1.981536723991461,
+   "d1": 1.9288740828275106,
+   "d2": 204.8956443991023,
+   "lambda_": 47.126609026557844,
+   "expected": 0.9999997253112758
+  },
+  {
+   "kind": "ncf_sf",
+   "x": 5.800316140684494,
+   "d1": 6.381402319364165,
+   "d2": 212.62366164909037,
+   "lambda_": 9.027976599905681,
+   "expected": 0.009598780655000175
+  },
+  {
+   "kind": "ncf_sf",
+   "x": 1.009423895338235,
+   "d1": 3.8114535672196226,
+   "d2": 121.61753098676483,
+   "lambda_": 50.835202400960405,
+   "expected": 0.9999999786876067
+  },
+  {
+   "kind": "ncf_sf",
+   "x": 1.6218293072341892,
+   "d1": 6.135133227515924,
+   "d2": 79.19077331335998,
+   "lambda_": 23.61025738315369,
+   "expected": 0.9889915913171039
+  },
+  {
+   "kind": "ncf_sf",
+   "x": 3.8639904611661087,
+   "d1": 6.888595948846708,
+   "d2": 159.07944801624538,
+   "lambda_": 58.484099491649125,
+   "expected": 0.9977285597964587
+  },
+  {
+   "kind": "ncchisq_sf",
+   "x": 21.339479763164285,
+   "k": 3,
+   "lambda_": 55.520464492762926,
+   "expected": 0.9986566974520121
+  },
+  {
+   "kind": "ncchisq_sf",
+   "x": 37.696433318814165,
+   "k": 5,
+   "lambda_": 31.704958042089057,
+   "expected": 0.43351394762202883
+  },
+  {
+   "kind": "ncchisq_sf",
+   "x": 39.54053714758828,
+   "k": 3,
+   "lambda_": 16.176135737900694,
+   "expected": 0.019329133645588914
+  },
+  {
+   "kind": "ncchisq_sf",
+   "x": 26.01902999071853,
+   "k": 7,
+   "lambda_": 28.84697542675956,
+   "expected": 0.8013749223862313
+  },
+  {
+   "kind": "ncchisq_sf",
+   "x": 15.87822437295688,
+   "k": 7,
+   "lambda_": 30.540424989517696,
+   "expected": 0.9855065129900041
+  },
+  {
+   "kind": "ncchisq_sf",
+   "x": 20.24929083779245,
+   "k": 7,
+   "lambda_": 1.4361534486666292,
+   "expected": 0.017312081285043864
+  },
+  {
+   "kind": "ncchisq_sf",
+   "x": 12.13314392263756,
+   "k": 5,
+   "lambda_": 77.73071323440635,
+   "expected": 0.9999999934272881
+  },
+  {
+   "kind": "ncchisq_sf",
+   "x": 9.161960662093634,
+   "k": 5,
+   "lambda_": 35.478832316632555,
+   "expected": 0.9996596787281038
+  },
+  {
+   "kind": "ncchisq_sf",
+   "x": 1.656264102528307,
+   "k": 7,
+   "lambda_": 72.40970540836855,
+   "expected": 0.9999999999999996
+  },
+  {
+   "kind": "ncchisq_sf",
+   "x": 11.22372505140959,
+   "k": 8,
+   "lambda_": 79.9221679976826,
+   "expected": 0.9999999997354515
+  },
+  {
+   "kind": "ncchisq_sf",
+   "x": 24.621642797572466,
+   "k": 3,
+   "lambda_": 67.93865729655583,
+   "expected": 0.9997046860244726
+  },
+  {
+   "kind": "ncchisq_sf",
+   "x": 15.145177425256087,
+   "k": 3,
+   "lambda_": 50.462388659933914,
+   "expected": 0.9996638842268565
+  },
+  {
+   "kind": "ncchisq_sf",
+   "x": 2.032897407254921,
+   "k": 8,
+   "lambda_": 60.88702388822026,
+   "expected": 0.9999999999998926
+  },
+  {
+   "kind": "ncchisq_sf",
+   "x": 19.60588621985663,
+   "k": 2,
+   "lambda_": 29.811180132621473,
+   "expected": 0.8716753208440026
+  },
+  {
+   "kind": "ncchisq_sf",
+   "x": 9.677767771904625,
+   "k": 5,
+   "lambda_": 10.296892851035963,
+   "expected": 0.7706855987469017
+  },
+  {
+   "kind": "ncchisq_sf",
+   "x": 31.874592018023282,
+   "k": 2,
+   "lambda_": 31.082752340910723,
+   "expected": 0.5075920780838601
+  },
+  {
+   "kind": "ncchisq_sf",
+   "x": 34.58940070669277,
+   "k": 6,
+   "lambda_": 48.45041348327341,
+   "expected": 0.9294012876382391
+  },
+  {
+   "kind": "ncchisq_sf",
+   "x": 12.217008485643833,
+   "k": 2,
+   "lambda_": 48.185693475909346,
+   "expected": 0.9998048812124034
+  },
+  {
+   "kind": "ncchisq_sf",
+   "x": 10.799435548672191,
+   "k": 7,
+   "lambda_": 62.642561387300866,
+   "expected": 0.9999999024193386
+  },
+  {
+   "kind": "ncchisq_sf",
+   "x": 22.0604369987623,
+   "k": 5,
+   "lambda_": 77.0328798176139,
+   "expected": 0.9999942818176842
+  },
+  {
+   "kind": "qt",
+   "p": 0.7645584815344171,
+   "df": 155.23107091486264,
+   "expected": 0.7228119592311476
+  },
+  {
+   "kind": "qt",
+   "p": 0.5169427360332015,
+   "df": 123.09278661362065,
+   "expected": 0.042568439230218226
+  },
+  {
+   "kind": "qt",
+   "p": 0.8372772287778453,
+   "df": 38.98514851205409,
+   "expected": 0.9958890241490386
+  },
+  {
+   "kind": "qt",
+   "p": 0.5792616614899577,
+   "df": 114.97179039459465,
+   "expected": 0.20045785899237054
+  },
+  {
+   "kind": "qt",
+   "p": 0.5771613809104474,
+   "df": 190.5017952077846,
+   "expected": 0.19490217223179043
+  },
+  {
+   "kind": "qt",
+   "p": 0.571987037222127,
+   "df": 103.0400434482597,
+   "expected": 0.18189060361844506
+  },
+  {
+   "kind": "qt",
+   "p": 0.6381288757461668,
+   "df": 144.03960176903448,
+   "expected": 0.3541528407520143
+  },
+  {
+   "kind": "qt",
+   "p": 0.5229889916171908,
+   "df": 28.558527074113087,
+   "expected": 0.05816533920032225
+  },
+  {
+   "kind": "qt",
+   "p": 0.5958801784901109,
+   "df": 36.61743650372948,
+   "expected": 0.24445949706611478
+  },
+  {
+   "kind": "qt",
+   "p": 0.7254743391970785,
+   "df": 108.32047175521494,
+   "expected": 0.6010666689723339
+  },
+  {
+   "kind": "qt",
+   "p": 0.9769802532996346,
+   "df": 191.5442847162004,
+   "expected": 2.0080817840865053
+  },
+  {
+   "kind": "qt",
+   "p": 0.8357266582269536,
+   "df": 159.7161298727492,
+   "expected": 0.9800437963167465
+  },
+  {
+   "kind": "qt",
+   "p": 0.9692820390570943,
+   "df": 169.31457213053258,
+   "expected": 1.8828494788727437
+  },
+  {
+   "kind": "qt",
+   "p": 0.5590408030527143,
+   "df": 6.478310319626545,
+   "expected": 0.1544989693027762
+  },
+  {
+   "kind": "qt",
+   "p": 0.5467840678359956,
+   "df": 73.33224916736134,
+   "expected": 0.11794732827312063
+  },
+  {
+   "kind": "qf",
+   "p": 0.6319055248370304,
+   "d1": 5.19667131137294,
+   "d2": 81.80744559269205,
+   "expected": 1.0989302426000427
+  },
+  {
+   "kind": "qf",
+   "p": 0.8697312821658414,
+   "d1": 3.018295920535059,
+   "d2": 33.82611898739506,
+   "expected": 2.013741960856106
+  },
+  {
+   "kind": "qf",
+   "p": 0.5169887455566099,
+   "d1": 5.554707007197551,
+   "d2": 183.91988673917243,
+   "expected": 0.9104978986897062
+  },
+  {
+   "kind": "qf",
+   "p": 0.5780169783018896,
+   "d1": 4.006249012472143,
+   "d2": 207.13505902045358,
+   "expected": 0.9754904265078735
+  },
+  {
+   "kind": "qf",
+   "p": 0.5408471405415438,
+   "d1": 3.699604912602856,
+   "d2": 10.851072913631384,
+   "expected": 0.9655727361919897
+  },
+  {
+   "kind": "qf",
+   "p": 0.7311567781074025,
+   "d1": 2.5151750599933775,
+   "d2": 127.32179753666836,
+   "expected": 1.329821646404856
+  },
+  {
+   "kind": "qf",
+   "p": 0.5107104742623185,
+   "d1": 7.191650721326791,
+   "d2": 98.41424044133392,
+   "expected": 0.9292188780039046
+  },
+  {
+   "kind": "qf",
+   "p": 0.5464030043384519,
+   "d1": 6.783563427398156,
+   "d2": 23.24484593520397,
+   "expected": 1.0016162378394793
+  },
+  {
+   "kind": "qf",
+   "p": 0.6685892471868482,
+   "d1": 7.742272017178145,
+   "d2": 227.24279834786574,
+   "expected": 1.1500173812543033
+  },
+  {
+   "kind": "qf",
+   "p": 0.6692582514973067,
+   "d1": 1.9252518913343697,
+   "d2": 119.08551908569916,
+   "expected": 1.111562758688549
+  },
+  {
+   "kind": "qchisq",
+   "p": 0.708957755639706,
+   "k": 8.86997081298226,
+   "expected": 10.633124590991798
+  },
+  {
+   "kind": "qchisq",
+   "p": 0.9624757959769346,
+   "k": 1.7384050541405984,
+   "expected": 6.028300534510285
+  },
+  {
+   "kind": "qchisq",
+   "p": 0.5582382185337201,
+   "k": 6.600820273437341,
+   "expected": 6.462181191253703
+  },
+  {
+   "kind": "qchisq",
+   "p": 0.7325006873409678,
+   "k": 2.018567440417801,
+   "expected": 2.6622484926098307
+  },
+  {
+   "kind": "qchisq",
+   "p": 0.8152443439091765,
+   "k": 1.8288006912020456,
+   "expected": 3.11626956236507
+  },
+  {
+   "kind": "qchisq",
+   "p": 0.5160085929604586,
+   "k": 6.5474541198541925,
+   "expected": 6.03176205688811
+  },
+  {
+   "kind": "qchisq",
+   "p": 0.8926105857088098,
+   "k": 8.26680502937165,
+   "expected": 13.483924822633096
+  },
+  {
+   "kind": "qchisq",
+   "p": 0.8344830167225001,
+   "k": 9.237774417537777,
+   "expected": 13.229960254719556
+  },
+  {
+   "kind": "qchisq",
+   "p": 0.5817070855721308,
+   "k": 7.235760091017009,
+   "expected": 7.351378869340576
+  },
+  {
+   "kind": "qchisq",
+   "p": 0.5327160130567915,
+   "k": 1.2149993258093055,
+   "expected": 0.7344499309199601
+  }
+ ]
+};
+const STRESS = [["ttestIndependent", {"d": 1.799566911890672, "n": 232, "alpha": 0.1, "tails": 2}, 1.0], ["anovaBetween", {"f": 0.21890539249294388, "k": 6, "n": 13, "alpha": 0.1}, 0.37418077898252206], ["anovaRepeated", {"f": 0.21890539249294388, "m": 3, "rho": 0.7861981008566358, "eps": 0.5026326522827873, "n": 101, "alpha": 0.1}, 0.9999837383069426], ["regression", {"f2": 0.48027096296370725, "p": 12, "n": 48, "alpha": 0.1}, 0.8922078947047194], ["chisquare", {"w": 0.27727432011448516, "df": 6, "n": 174, "alpha": 0.1}, 0.8703534085270833], ["ttestIndependent", {"d": 0.9178987964711608, "n": 104, "alpha": 0.01, "tails": 2}, 0.9999668939367556], ["ttestOneSample", {"d": 0.9178987964711608, "n": 104, "alpha": 0.01, "tails": 2}, 0.9999999999832281], ["anovaBetween", {"f": 0.46512301405586937, "k": 4, "n": 102, "alpha": 0.01}, 0.9999999995675468], ["anovaRepeated", {"f": 0.46512301405586937, "m": 5, "rho": 0.7133957272923778, "eps": 0.716634422080872, "n": 199, "alpha": 0.01}, 1.0], ["regression", {"f2": 0.13703213195900338, "p": 5, "n": 296, "alpha": 0.01}, 0.9974942937216876], ["chisquare", {"w": 0.1701590253933834, "df": 10, "n": 308, "alpha": 0.01}, 0.2563328176112342], ["ttestIndependent", {"d": 0.11957654360851247, "n": 59, "alpha": 0.001, "tails": 1}, 0.0070644413004913266], ["ttestOneSample", {"d": 0.11957654360851247, "n": 59, "alpha": 0.001, "tails": 1}, 0.013597071883128453], ["anovaBetween", {"f": 0.3996545189939668, "k": 5, "n": 162, "alpha": 0.001}, 0.9999999999997393], ["anovaRepeated", {"f": 0.3996545189939668, "m": 7, "rho": 0.5663036290419095, "eps": 0.5950980388329282, "n": 56, "alpha": 0.001}, 0.9999998075887558], ["regression", {"f2": 0.15603380399612518, "p": 7, "n": 298, "alpha": 0.001}, 0.988374390837414], ["chisquare", {"w": 0.194301607988983, "df": 1, "n": 484, "alpha": 0.001}, 0.8374689514368666], ["ttestIndependent", {"d": 0.7705958056743031, "n": 82, "alpha": 0.05, "tails": 2}, 0.9983842672228679], ["ttestOneSample", {"d": 0.7705958056743031, "n": 82, "alpha": 0.05, "tails": 2}, 0.9999995963841869], ["anovaBetween", {"f": 0.6725357973513092, "k": 4, "n": 3, "alpha": 0.05}, 0.30953051687940786], ["anovaRepeated", {"f": 0.6725357973513092, "m": 5, "rho": 0.2408393741074069, "eps": 0.9102491154856215, "n": 34, "alpha": 0.05}, 0.9999999999877243], ["regression", {"f2": 0.5098186453558629, "p": 3, "n": 155, "alpha": 0.05}, 0.9999999996598635], ["chisquare", {"w": 0.5297878752068947, "df": 1, "n": 372, "alpha": 0.05}, 1.0], ["ttestIndependent", {"d": 1.1052304516841531, "n": 291, "alpha": 0.01, "tails": 1}, 1.0], ["ttestOneSample", {"d": 1.1052304516841531, "n": 291, "alpha": 0.01, "tails": 1}, 1.0], ["anovaBetween", {"f": 0.7035045325196605, "k": 5, "n": 138, "alpha": 0.01}, 1.0], ["anovaRepeated", {"f": 0.7035045325196605, "m": 4, "rho": 0.5383656604864918, "eps": 0.37283442823033575, "n": 133, "alpha": 0.01}, 1.0], ["regression", {"f2": 0.20059144429234194, "p": 6, "n": 73, "alpha": 0.01}, 0.5599935551008502], ["chisquare", {"w": 0.6622535778643068, "df": 2, "n": 203, "alpha": 0.01}, 0.9999999999570789], ["ttestOneSample", {"d": 1.20048380137069, "n": 391, "alpha": 0.01, "tails": 2}, 1.0], ["anovaBetween", {"f": 0.5284974355912492, "k": 4, "n": 122, "alpha": 0.01}, 1.0], ["anovaRepeated", {"f": 0.5284974355912492, "m": 5, "rho": 0.13570921725153184, "eps": 0.5802351003911407, "n": 136, "alpha": 0.01}, 1.0], ["regression", {"f2": 0.24747399588134916, "p": 6, "n": 77, "alpha": 0.01}, 0.7348832842697095], ["chisquare", {"w": 0.12252807044880921, "df": 5, "n": 484, "alpha": 0.01}, 0.2855403075176938], ["ttestIndependent", {"d": 1.3599420670920057, "n": 8, "alpha": 0.1, "tails": 1}, 0.9124331501522247], ["ttestOneSample", {"d": 1.3599420670920057, "n": 8, "alpha": 0.1, "tails": 1}, 0.9897560361180782], ["anovaBetween", {"f": 0.7055577696121283, "k": 3, "n": 21, "alpha": 0.1}, 0.9997568025211542], ["anovaRepeated", {"f": 0.7055577696121283, "m": 5, "rho": 0.11845423422747516, "eps": 0.8838057406559147, "n": 98, "alpha": 0.1}, 1.0], ["regression", {"f2": 0.5433109050355968, "p": 14, "n": 288, "alpha": 0.1}, 1.0], ["chisquare", {"w": 0.15909496532069517, "df": 7, "n": 283, "alpha": 0.1}, 0.5800837719134695], ["ttestOneSample", {"d": 1.1270366509511645, "n": 371, "alpha": 0.001, "tails": 2}, 1.0], ["anovaBetween", {"f": 0.7130426706473525, "k": 2, "n": 38, "alpha": 0.001}, 0.9964753830338355], ["anovaRepeated", {"f": 0.7130426706473525, "m": 7, "rho": 0.5127248470264272, "eps": 0.4802398634416001, "n": 129, "alpha": 0.001}, 1.0], ["regression", {"f2": 0.15129863548228847, "p": 14, "n": 132, "alpha": 0.001}, 0.2853836893922205], ["chisquare", {"w": 0.07854296501842932, "df": 11, "n": 438, "alpha": 0.001}, 0.007610669476206263], ["ttestIndependent", {"d": 1.1178886384667839, "n": 192, "alpha": 0.05, "tails": 1}, 1.0], ["ttestOneSample", {"d": 1.1178886384667839, "n": 192, "alpha": 0.05, "tails": 1}, 1.0], ["anovaBetween", {"f": 0.613493689891196, "k": 3, "n": 13, "alpha": 0.05}, 0.9182266902531323], ["anovaRepeated", {"f": 0.613493689891196, "m": 2, "rho": 0.3349667453086836, "eps": 1.0, "n": 181, "alpha": 0.05}, 1.0], ["regression", {"f2": 0.5806174588844469, "p": 2, "n": 36, "alpha": 0.05}, 0.9807074740131208], ["chisquare", {"w": 0.37116518479211097, "df": 8, "n": 44, "alpha": 0.05}, 0.360559404283249], ["ttestIndependent", {"d": 0.7212108006422512, "n": 349, "alpha": 0.05, "tails": 1}, 0.9999999999999982], ["ttestOneSample", {"d": 0.7212108006422512, "n": 349, "alpha": 0.05, "tails": 1}, 1.0], ["anovaBetween", {"f": 0.5627632800046578, "k": 2, "n": 119, "alpha": 0.05}, 0.9999999999885525], ["anovaRepeated", {"f": 0.5627632800046578, "m": 7, "rho": 0.4671886378463911, "eps": 0.8043728193987688, "n": 73, "alpha": 0.05}, 1.0], ["regression", {"f2": 0.09912674406532113, "p": 12, "n": 274, "alpha": 0.05}, 0.9521359024363528], ["chisquare", {"w": 0.7500645442305715, "df": 4, "n": 7, "alpha": 0.05}, 0.3153476399746407], ["ttestOneSample", {"d": 1.630527319118628, "n": 258, "alpha": 0.05, "tails": 2}, 1.0], ["anovaBetween", {"f": 0.36417773818488886, "k": 2, "n": 169, "alpha": 0.05}, 0.9999987981514558], ["anovaRepeated", {"f": 0.36417773818488886, "m": 6, "rho": 0.012844070716149547, "eps": 0.7027695582930327, "n": 99, "alpha": 0.05}, 0.9999990103340815], ["regression", {"f2": 0.312672113865103, "p": 12, "n": 39, "alpha": 0.05}, 0.4327696950020501], ["chisquare", {"w": 0.21981761202285804, "df": 8, "n": 100, "alpha": 0.05}, 0.28640320036066597], ["ttestIndependent", {"d": 0.39984175375593567, "n": 147, "alpha": 0.001, "tails": 2}, 0.5420663759862325], ["ttestOneSample", {"d": 0.39984175375593567, "n": 147, "alpha": 0.001, "tails": 2}, 0.9288198183567129], ["anovaBetween", {"f": 0.7610930460581111, "k": 4, "n": 71, "alpha": 0.001}, 1.0], ["anovaRepeated", {"f": 0.7610930460581111, "m": 7, "rho": 0.3060612606787559, "eps": 0.39293718317398774, "n": 116, "alpha": 0.001}, 1.0], ["regression", {"f2": 0.27224214369179683, "p": 2, "n": 285, "alpha": 0.001}, 0.999999799647694], ["chisquare", {"w": 0.7852960631604422, "df": 2, "n": 260, "alpha": 0.001}, 1.0], ["ttestIndependent", {"d": 1.7982540212462015, "n": 307, "alpha": 0.1, "tails": 2}, 1.0], ["ttestOneSample", {"d": 1.7982540212462015, "n": 307, "alpha": 0.1, "tails": 2}, 1.0], ["anovaBetween", {"f": 0.4854896478896169, "k": 6, "n": 166, "alpha": 0.1}, 1.0], ["anovaRepeated", {"f": 0.4854896478896169, "m": 4, "rho": 0.7903690734764525, "eps": 0.6077640999379257, "n": 144, "alpha": 0.1}, 1.0], ["regression", {"f2": 0.0505420577518983, "p": 13, "n": 85, "alpha": 0.1}, 0.2843143874986723], ["chisquare", {"w": 0.4396361149083942, "df": 5, "n": 272, "alpha": 0.1}, 0.9999981609821665], ["ttestIndependent", {"d": 1.6217763371611122, "n": 102, "alpha": 0.1, "tails": 2}, 1.0], ["anovaBetween", {"f": 0.5878144282108423, "k": 6, "n": 136, "alpha": 0.1}, 1.0], ["anovaRepeated", {"f": 0.5878144282108423, "m": 2, "rho": 0.8744046376154221, "eps": 1.0, "n": 127, "alpha": 0.1}, 1.0], ["regression", {"f2": 0.12971793380597454, "p": 9, "n": 126, "alpha": 0.1}, 0.8704037691863064], ["chisquare", {"w": 0.08802804145420288, "df": 6, "n": 110, "alpha": 0.1}, 0.15557242458889758], ["ttestIndependent", {"d": 1.6883291934588598, "n": 238, "alpha": 0.01, "tails": 2}, 1.0], ["anovaBetween", {"f": 0.502834268987649, "k": 2, "n": 182, "alpha": 0.01}, 0.9999999999984521], ["anovaRepeated", {"f": 0.502834268987649, "m": 4, "rho": 0.5352163834394508, "eps": 0.7728500044060422, "n": 77, "alpha": 0.01}, 1.0], ["regression", {"f2": 0.5771969983945096, "p": 5, "n": 228, "alpha": 0.01}, 0.9999999999999922], ["chisquare", {"w": 0.5210756411486802, "df": 6, "n": 209, "alpha": 0.01}, 0.9999475652884235], ["ttestIndependent", {"d": 0.17063756540492958, "n": 76, "alpha": 0.05, "tails": 1}, 0.27501495602722636], ["ttestOneSample", {"d": 0.17063756540492958, "n": 76, "alpha": 0.05, "tails": 1}, 0.43222940229840456], ["anovaBetween", {"f": 0.6230225663288516, "k": 6, "n": 84, "alpha": 0.05}, 1.0], ["anovaRepeated", {"f": 0.6230225663288516, "m": 6, "rho": 0.6569903241018585, "eps": 0.2905639620201784, "n": 163, "alpha": 0.05}, 1.0], ["regression", {"f2": 0.48320158101839744, "p": 13, "n": 275, "alpha": 0.05}, 0.9999999999999043], ["chisquare", {"w": 0.7082685249871502, "df": 10, "n": 264, "alpha": 0.05}, 0.9999999999999986], ["ttestIndependent", {"d": 0.14097186401008, "n": 70, "alpha": 0.1, "tails": 2}, 0.2142197789552139], ["ttestOneSample", {"d": 0.14097186401008, "n": 70, "alpha": 0.1, "tails": 2}, 0.31915028578532895], ["anovaBetween", {"f": 0.06516168001711016, "k": 2, "n": 54, "alpha": 0.1}, 0.17575985963171428], ["anovaRepeated", {"f": 0.06516168001711016, "m": 3, "rho": 0.2237127958880846, "eps": 0.5937516671779832, "n": 194, "alpha": 0.1}, 0.37417493128142093], ["regression", {"f2": 0.03300164620949676, "p": 8, "n": 98, "alpha": 0.1}, 0.28506009095369905], ["chisquare", {"w": 0.17450836478541276, "df": 7, "n": 61, "alpha": 0.1}, 0.21740259452102184], ["ttestIndependent", {"d": 0.6556118842537301, "n": 11, "alpha": 0.05, "tails": 1}, 0.4366321916436704], ["ttestOneSample", {"d": 0.6556118842537301, "n": 11, "alpha": 0.05, "tails": 1}, 0.6477666006511715], ["anovaBetween", {"f": 0.4537972849079335, "k": 5, "n": 187, "alpha": 0.05}, 1.0], ["anovaRepeated", {"f": 0.4537972849079335, "m": 5, "rho": 0.5922234734505533, "eps": 0.7080630892101447, "n": 163, "alpha": 0.05}, 1.0], ["regression", {"f2": 0.34889290147210555, "p": 4, "n": 62, "alpha": 0.05}, 0.9631311695594584], ["chisquare", {"w": 0.07976481384425001, "df": 3, "n": 401, "alpha": 0.05}, 0.23724593405633132], ["ttestIndependent", {"d": 1.7153176891165982, "n": 9, "alpha": 0.01, "tails": 2}, 0.7520149864235459], ["ttestOneSample", {"d": 1.7153176891165982, "n": 9, "alpha": 0.01, "tails": 2}, 0.9261616765185446], ["anovaBetween", {"f": 0.30399506253516384, "k": 2, "n": 168, "alpha": 0.01}, 0.9985047645166402], ["anovaRepeated", {"f": 0.30399506253516384, "m": 3, "rho": 0.10144529255058297, "eps": 0.8133059096640605, "n": 28, "alpha": 0.01}, 0.40523064295937816], ["regression", {"f2": 0.1950956684813239, "p": 12, "n": 203, "alpha": 0.01}, 0.9745015685612249], ["chisquare", {"w": 0.6478451846345973, "df": 10, "n": 155, "alpha": 0.01}, 0.9999635236801372], ["anovaBetween", {"f": 0.48023088462389235, "k": 4, "n": 41, "alpha": 0.001}, 0.984777747485422], ["anovaRepeated", {"f": 0.48023088462389235, "m": 4, "rho": 0.5484008317433399, "eps": 0.3974971184186956, "n": 129, "alpha": 0.001}, 0.9999999999868401], ["regression", {"f2": 0.38285328756091597, "p": 7, "n": 201, "alpha": 0.001}, 0.9999716026873443], ["chisquare", {"w": 0.6679141167515108, "df": 8, "n": 402, "alpha": 0.001}, 1.0], ["ttestIndependent", {"d": 1.45799229920678, "n": 127, "alpha": 0.01, "tails": 1}, 1.0], ["ttestOneSample", {"d": 1.45799229920678, "n": 127, "alpha": 0.01, "tails": 1}, 1.0], ["anovaBetween", {"f": 0.7197108186430922, "k": 7, "n": 30, "alpha": 0.01}, 0.9999999999564313], ["anovaRepeated", {"f": 0.7197108186430922, "m": 2, "rho": 0.02403211507765617, "eps": 1.0, "n": 133, "alpha": 0.01}, 1.0], ["regression", {"f2": 0.34258873731757084, "p": 4, "n": 192, "alpha": 0.01}, 0.9999978411088519], ["chisquare", {"w": 0.3344897181894258, "df": 11, "n": 85, "alpha": 0.01}, 0.26634532108577325], ["ttestOneSample", {"d": 1.3316256308779306, "n": 184, "alpha": 0.01, "tails": 2}, 1.0], ["anovaBetween", {"f": 0.33543857262540705, "k": 5, "n": 22, "alpha": 0.01}, 0.5777956036362822], ["anovaRepeated", {"f": 0.33543857262540705, "m": 7, "rho": 0.5962015994528285, "eps": 0.8587937768859866, "n": 30, "alpha": 0.01}, 0.9996453159506695], ["regression", {"f2": 0.22931713213690677, "p": 8, "n": 119, "alpha": 0.01}, 0.8953713525228074], ["chisquare", {"w": 0.4546412442105759, "df": 4, "n": 111, "alpha": 0.01}, 0.9342137164230557], ["ttestIndependent", {"d": 0.6932119524007075, "n": 341, "alpha": 0.05, "tails": 1}, 0.9999999999999307], ["ttestOneSample", {"d": 0.6932119524007075, "n": 341, "alpha": 0.05, "tails": 1}, 1.0], ["anovaBetween", {"f": 0.11114859522693006, "k": 4, "n": 70, "alpha": 0.05}, 0.30911996463233044], ["anovaRepeated", {"f": 0.11114859522693006, "m": 6, "rho": 0.5211491169863288, "eps": 0.439755098312401, "n": 36, "alpha": 0.05}, 0.24982286908543144], ["regression", {"f2": 0.4602767613268739, "p": 2, "n": 271, "alpha": 0.05}, 1.0], ["chisquare", {"w": 0.1499049817622587, "df": 2, "n": 423, "alpha": 0.05}, 0.7942944784956447], ["ttestIndependent", {"d": 1.8174651125305012, "n": 35, "alpha": 0.001, "tails": 2}, 0.9999685077591475], ["anovaBetween", {"f": 0.2798079344051452, "k": 6, "n": 56, "alpha": 0.001}, 0.8267933944630852], ["anovaRepeated", {"f": 0.2798079344051452, "m": 6, "rho": 0.5579311137406213, "eps": 0.3497147092325751, "n": 167, "alpha": 0.001}, 0.9999884689816818], ["regression", {"f2": 0.5315142541860665, "p": 1, "n": 132, "alpha": 0.001}, 0.9999995398115374], ["chisquare", {"w": 0.3315305127645978, "df": 4, "n": 356, "alpha": 0.001}, 0.9877008963963513], ["ttestIndependent", {"d": 1.4682833146401606, "n": 30, "alpha": 0.01, "tails": 1}, 0.9993696177143735], ["ttestOneSample", {"d": 1.4682833146401606, "n": 30, "alpha": 0.01, "tails": 1}, 0.9999999465267426], ["anovaBetween", {"f": 0.6693250862765995, "k": 6, "n": 170, "alpha": 0.01}, 1.0], ["anovaRepeated", {"f": 0.6693250862765995, "m": 6, "rho": 0.3336595153436273, "eps": 0.2513696001328829, "n": 49, "alpha": 0.01}, 0.9999827955767627], ["regression", {"f2": 0.4569013447654992, "p": 8, "n": 246, "alpha": 0.01}, 0.99999999992028], ["chisquare", {"w": 0.24967791995970767, "df": 3, "n": 376, "alpha": 0.01}, 0.9574925884947214], ["ttestIndependent", {"d": 1.7983441249804, "n": 300, "alpha": 0.05, "tails": 1}, 1.0], ["ttestOneSample", {"d": 1.7983441249804, "n": 300, "alpha": 0.05, "tails": 1}, 1.0], ["anovaBetween", {"f": 0.18820265964987243, "k": 5, "n": 27, "alpha": 0.05}, 0.3667618438154804], ["anovaRepeated", {"f": 0.18820265964987243, "m": 2, "rho": 0.5800694607211273, "eps": 1.0, "n": 160, "alpha": 0.05}, 0.9993217462326386], ["regression", {"f2": 0.5641161756276198, "p": 6, "n": 299, "alpha": 0.05}, 1.0], ["chisquare", {"w": 0.6822688001311896, "df": 1, "n": 389, "alpha": 0.05}, 1.0], ["ttestIndependent", {"d": 1.3003967656891395, "n": 81, "alpha": 0.05, "tails": 1}, 0.9999999999787959], ["ttestOneSample", {"d": 1.3003967656891395, "n": 81, "alpha": 0.05, "tails": 1}, 1.0], ["anovaBetween", {"f": 0.6196208489606044, "k": 3, "n": 119, "alpha": 0.05}, 1.0], ["anovaRepeated", {"f": 0.6196208489606044, "m": 6, "rho": 0.6491656922712472, "eps": 0.5558392195414232, "n": 32, "alpha": 0.05}, 0.9999999999999996], ["regression", {"f2": 0.2576648500982654, "p": 6, "n": 147, "alpha": 0.05}, 0.998689292159865], ["chisquare", {"w": 0.6832400873086197, "df": 1, "n": 219, "alpha": 0.05}, 1.0], ["ttestIndependent", {"d": 1.1186560981187759, "n": 156, "alpha": 0.05, "tails": 1}, 0.9999999999999999], ["ttestOneSample", {"d": 1.1186560981187759, "n": 156, "alpha": 0.05, "tails": 1}, 1.0], ["anovaBetween", {"f": 0.3360956520487968, "k": 2, "n": 145, "alpha": 0.05}, 0.9999095751391787], ["anovaRepeated", {"f": 0.3360956520487968, "m": 2, "rho": 0.8275170116748484, "eps": 1.0, "n": 166, "alpha": 0.05}, 1.0], ["regression", {"f2": 0.4586202446342075, "p": 12, "n": 53, "alpha": 0.05}, 0.8449903894741482], ["chisquare", {"w": 0.7947116440614546, "df": 2, "n": 78, "alpha": 0.05}, 0.9999986168100393], ["ttestOneSample", {"d": 1.6593806305850785, "n": 151, "alpha": 0.01, "tails": 2}, 1.0], ["anovaBetween", {"f": 0.14253606070818076, "k": 7, "n": 88, "alpha": 0.01}, 0.5308473510666374], ["anovaRepeated", {"f": 0.14253606070818076, "m": 2, "rho": 0.8890844236618802, "eps": 1.0, "n": 38, "alpha": 0.01}, 0.8380128088329339], ["regression", {"f2": 0.3492222309591212, "p": 3, "n": 285, "alpha": 0.01}, 0.9999999999874654], ["chisquare", {"w": 0.6127941434958748, "df": 5, "n": 428, "alpha": 0.01}, 1.0], ["ttestIndependent", {"d": 0.4735299503000588, "n": 366, "alpha": 0.001, "tails": 1}, 0.9995071352105158], ["ttestOneSample", {"d": 0.4735299503000588, "n": 366, "alpha": 0.001, "tails": 1}, 0.9999999982812134], ["anovaBetween", {"f": 0.1007026439555455, "k": 7, "n": 154, "alpha": 0.001}, 0.20739158918037615], ["anovaRepeated", {"f": 0.1007026439555455, "m": 3, "rho": 0.029302493980673684, "eps": 0.6569053531985515, "n": 96, "alpha": 0.001}, 0.02280548041281204], ["regression", {"f2": 0.43465157909175955, "p": 6, "n": 99, "alpha": 0.001}, 0.9708479169010648], ["chisquare", {"w": 0.3912631123642999, "df": 9, "n": 33, "alpha": 0.001}, 0.028165592874207352], ["anovaBetween", {"f": 0.23493164755522905, "k": 7, "n": 15, "alpha": 0.1}, 0.49726573630503706], ["anovaRepeated", {"f": 0.23493164755522905, "m": 4, "rho": 0.20446155082201803, "eps": 0.41660425478511043, "n": 87, "alpha": 0.1}, 0.9202271671225856], ["regression", {"f2": 0.3069685043119801, "p": 1, "n": 253, "alpha": 0.1}, 0.9999999999995463], ["chisquare", {"w": 0.18222827852609536, "df": 2, "n": 286, "alpha": 0.1}, 0.8717569056084526], ["ttestIndependent", {"d": 0.4082218659894862, "n": 195, "alpha": 0.1, "tails": 2}, 0.9913195374343238], ["ttestOneSample", {"d": 0.4082218659894862, "n": 195, "alpha": 0.1, "tails": 2}, 0.9999727745730069], ["anovaBetween", {"f": 0.24939865827111463, "k": 2, "n": 134, "alpha": 0.1}, 0.9923997283170184], ["anovaRepeated", {"f": 0.24939865827111463, "m": 3, "rho": 0.25465758107611, "eps": 0.758080593755472, "n": 107, "alpha": 0.1}, 0.9957877382482833], ["regression", {"f2": 0.326362766929348, "p": 10, "n": 193, "alpha": 0.1}, 0.999997512081741], ["chisquare", {"w": 0.34670308047117543, "df": 11, "n": 396, "alpha": 0.1}, 0.9998808106460256], ["ttestIndependent", {"d": 0.39977396419200234, "n": 103, "alpha": 0.001, "tails": 2}, 0.3229048727679011], ["ttestOneSample", {"d": 0.39977396419200234, "n": 103, "alpha": 0.001, "tails": 2}, 0.7450255853496169], ["anovaBetween", {"f": 0.13489373058653203, "k": 2, "n": 110, "alpha": 0.001}, 0.09434446835074649], ["anovaRepeated", {"f": 0.13489373058653203, "m": 7, "rho": 0.847432172570326, "eps": 0.358889318584252, "n": 136, "alpha": 0.001}, 0.9960102507683535], ["regression", {"f2": 0.13261242360280834, "p": 14, "n": 225, "alpha": 0.001}, 0.650477810744339], ["chisquare", {"w": 0.42303878316463644, "df": 6, "n": 275, "alpha": 0.001}, 0.9966336330431051], ["ttestIndependent", {"d": 0.6649340881470438, "n": 19, "alpha": 0.1, "tails": 2}, 0.6428919196619013], ["ttestOneSample", {"d": 0.6649340881470438, "n": 19, "alpha": 0.1, "tails": 2}, 0.8732669179302036], ["anovaBetween", {"f": 0.09979866387745924, "k": 4, "n": 121, "alpha": 0.1}, 0.5512235136394427], ["anovaRepeated", {"f": 0.09979866387745924, "m": 5, "rho": 0.41855710868778645, "eps": 0.9106427701519209, "n": 50, "alpha": 0.1}, 0.4417415395344456], ["regression", {"f2": 0.4990984770414274, "p": 2, "n": 229, "alpha": 0.1}, 1.0], ["chisquare", {"w": 0.6208023293969843, "df": 10, "n": 355, "alpha": 0.1}, 1.0], ["ttestIndependent", {"d": 1.3788795469365431, "n": 389, "alpha": 0.01, "tails": 2}, 1.0], ["ttestOneSample", {"d": 1.3788795469365431, "n": 389, "alpha": 0.01, "tails": 2}, 1.0], ["anovaBetween", {"f": 0.2762333770641607, "k": 6, "n": 67, "alpha": 0.01}, 0.9791647738714138], ["anovaRepeated", {"f": 0.2762333770641607, "m": 3, "rho": 0.6808724812402096, "eps": 0.5829186478843307, "n": 81, "alpha": 0.01}, 0.9988946088725322], ["regression", {"f2": 0.3620192740401116, "p": 13, "n": 291, "alpha": 0.01}, 0.9999999869088374], ["chisquare", {"w": 0.7524823674892632, "df": 4, "n": 298, "alpha": 0.01}, 1.0], ["ttestIndependent", {"d": 0.2285304427716604, "n": 207, "alpha": 0.001, "tails": 1}, 0.21806844417935295], ["ttestOneSample", {"d": 0.2285304427716604, "n": 207, "alpha": 0.001, "tails": 1}, 0.5634241220862211], ["anovaBetween", {"f": 0.48153204635872165, "k": 3, "n": 193, "alpha": 0.001}, 0.9999999999999988], ["anovaRepeated", {"f": 0.48153204635872165, "m": 4, "rho": 0.2537301767829326, "eps": 0.8678644177790258, "n": 161, "alpha": 0.001}, 1.0], ["regression", {"f2": 0.3897720671776843, "p": 7, "n": 213, "alpha": 0.001}, 0.9999935190095244], ["chisquare", {"w": 0.762922111180274, "df": 3, "n": 219, "alpha": 0.001}, 0.9999999999999317], ["ttestIndependent", {"d": 1.3996362011307826, "n": 96, "alpha": 0.001, "tails": 1}, 0.9999999999550009], ["ttestOneSample", {"d": 1.3996362011307826, "n": 96, "alpha": 0.001, "tails": 1}, 1.0], ["anovaBetween", {"f": 0.30130701502534574, "k": 7, "n": 92, "alpha": 0.001}, 0.9994346750076628], ["anovaRepeated", {"f": 0.30130701502534574, "m": 6, "rho": 0.18813366707769566, "eps": 0.6413599789223065, "n": 108, "alpha": 0.001}, 0.9978302380139351], ["regression", {"f2": 0.0485358211786002, "p": 11, "n": 224, "alpha": 0.001}, 0.10717014262432825], ["chisquare", {"w": 0.06157435771287749, "df": 9, "n": 329, "alpha": 0.001}, 0.003331837450371093], ["ttestIndependent", {"d": 0.8476881697486888, "n": 189, "alpha": 0.1, "tails": 2}, 0.9999999999765907], ["ttestOneSample", {"d": 0.8476881697486888, "n": 189, "alpha": 0.1, "tails": 2}, 1.0], ["anovaBetween", {"f": 0.4424741524745687, "k": 2, "n": 144, "alpha": 0.1}, 0.9999999974870888], ["anovaRepeated", {"f": 0.4424741524745687, "m": 7, "rho": 0.07628210526033959, "eps": 0.6356598922190605, "n": 147, "alpha": 0.1}, 1.0], ["regression", {"f2": 0.5599471961082039, "p": 6, "n": 170, "alpha": 0.1}, 0.9999999999932626], ["chisquare", {"w": 0.0797041835664739, "df": 11, "n": 229, "alpha": 0.1}, 0.17012809004457394], ["anovaBetween", {"f": 0.49492129488923414, "k": 2, "n": 66, "alpha": 0.001}, 0.9885877431200657], ["anovaRepeated", {"f": 0.49492129488923414, "m": 3, "rho": 0.1759942614031632, "eps": 0.9393454423738268, "n": 104, "alpha": 0.001}, 0.9999999872198861], ["regression", {"f2": 0.2780315436838183, "p": 3, "n": 251, "alpha": 0.001}, 0.9999933007585606], ["chisquare", {"w": 0.5804865395184458, "df": 9, "n": 58, "alpha": 0.001}, 0.4887152098382477], ["ttestIndependent", {"d": 0.9583415396977909, "n": 323, "alpha": 0.05, "tails": 1}, 1.0], ["ttestOneSample", {"d": 0.9583415396977909, "n": 323, "alpha": 0.05, "tails": 1}, 1.0], ["anovaBetween", {"f": 0.6641874805392021, "k": 6, "n": 125, "alpha": 0.05}, 1.0], ["anovaRepeated", {"f": 0.6641874805392021, "m": 4, "rho": 0.5776455300366405, "eps": 0.6040858158247441, "n": 136, "alpha": 0.05}, 1.0], ["regression", {"f2": 0.24368877174603892, "p": 2, "n": 169, "alpha": 0.05}, 0.9999726887544906], ["chisquare", {"w": 0.6082191914728617, "df": 11, "n": 193, "alpha": 0.05}, 0.9999992914505498], ["ttestIndependent", {"d": 1.5231413254958108, "n": 352, "alpha": 0.01, "tails": 1}, 1.0], ["ttestOneSample", {"d": 1.5231413254958108, "n": 352, "alpha": 0.01, "tails": 1}, 1.0], ["anovaBetween", {"f": 0.30352442801147284, "k": 5, "n": 34, "alpha": 0.01}, 0.738486728003541], ["anovaRepeated", {"f": 0.30352442801147284, "m": 6, "rho": 0.34286633471961253, "eps": 0.8757832805395909, "n": 21, "alpha": 0.01}, 0.6901561824100655], ["regression", {"f2": 0.27390040602483967, "p": 11, "n": 229, "alpha": 0.01}, 0.9997937708874063], ["chisquare", {"w": 0.07579227518812874, "df": 8, "n": 354, "alpha": 0.01}, 0.03922901845341895], ["ttestIndependent", {"d": 1.1801017471608009, "n": 344, "alpha": 0.01, "tails": 2}, 1.0], ["ttestOneSample", {"d": 1.1801017471608009, "n": 344, "alpha": 0.01, "tails": 2}, 1.0], ["anovaBetween", {"f": 0.5485541641651607, "k": 4, "n": 112, "alpha": 0.01}, 1.0], ["anovaRepeated", {"f": 0.5485541641651607, "m": 6, "rho": 0.525238425942412, "eps": 0.5365034484079436, "n": 136, "alpha": 0.01}, 1.0], ["regression", {"f2": 0.1826588007301611, "p": 2, "n": 58, "alpha": 0.01}, 0.5989973795207896], ["chisquare", {"w": 0.2696916327758975, "df": 3, "n": 218, "alpha": 0.01}, 0.8132939469209369], ["ttestIndependent", {"d": 0.7374762866634091, "n": 130, "alpha": 0.05, "tails": 2}, 0.9999630719954749], ["ttestOneSample", {"d": 0.7374762866634091, "n": 130, "alpha": 0.05, "tails": 2}, 0.9999999999142488], ["anovaBetween", {"f": 0.3287206728698396, "k": 4, "n": 51, "alpha": 0.05}, 0.9835064526708552], ["anovaRepeated", {"f": 0.3287206728698396, "m": 5, "rho": 0.8531087215282314, "eps": 0.9168046702888892, "n": 171, "alpha": 0.05}, 1.0], ["regression", {"f2": 0.16747167380474037, "p": 6, "n": 100, "alpha": 0.05}, 0.8607200727077168], ["chisquare", {"w": 0.4203750041856192, "df": 10, "n": 467, "alpha": 0.05}, 0.9999999826486263], ["ttestIndependent", {"d": 1.7397875089281838, "n": 32, "alpha": 0.05, "tails": 1}, 0.9999999181516925], ["ttestOneSample", {"d": 1.7397875089281838, "n": 32, "alpha": 0.05, "tails": 1}, 0.9999999999999992], ["anovaBetween", {"f": 0.4208952179656018, "k": 3, "n": 64, "alpha": 0.05}, 0.9997382938472109], ["anovaRepeated", {"f": 0.4208952179656018, "m": 2, "rho": 0.3782183604535895, "eps": 1.0, "n": 42, "alpha": 0.05}, 0.9975591968518588], ["regression", {"f2": 0.28946648771034644, "p": 7, "n": 249, "alpha": 0.05}, 0.9999998635328717], ["chisquare", {"w": 0.6259330258838863, "df": 8, "n": 231, "alpha": 0.05}, 0.9999999995694695], ["ttestIndependent", {"d": 1.1144835043318846, "n": 122, "alpha": 0.1, "tails": 1}, 0.9999999999999358], ["ttestOneSample", {"d": 1.1144835043318846, "n": 122, "alpha": 0.1, "tails": 1}, 1.0], ["anovaBetween", {"f": 0.2874211436600508, "k": 3, "n": 104, "alpha": 0.1}, 0.9988997391736759], ["anovaRepeated", {"f": 0.2874211436600508, "m": 6, "rho": 0.6934625833812124, "eps": 0.24536650823620365, "n": 39, "alpha": 0.1}, 0.9832986993550206], ["regression", {"f2": 0.4922836620619453, "p": 11, "n": 153, "alpha": 0.1}, 0.9999998264602014], ["chisquare", {"w": 0.09684043464567739, "df": 5, "n": 76, "alpha": 0.1}, 0.15098468797166964], ["ttestOneSample", {"d": 1.3045467913983286, "n": 100, "alpha": 0.05, "tails": 2}, 1.0], ["anovaBetween", {"f": 0.5278726402909212, "k": 4, "n": 77, "alpha": 0.05}, 0.9999999999789075], ["anovaRepeated", {"f": 0.5278726402909212, "m": 7, "rho": 0.42888332031716553, "eps": 0.6038956158620731, "n": 54, "alpha": 0.05}, 0.9999999999999919], ["regression", {"f2": 0.12986902652937105, "p": 13, "n": 194, "alpha": 0.05}, 0.9186870684682484], ["chisquare", {"w": 0.7715383064018682, "df": 4, "n": 148, "alpha": 0.05}, 0.9999999999753584], ["ttestIndependent", {"d": 0.5498091471622846, "n": 160, "alpha": 0.1, "tails": 1}, 0.9998581368450475], ["ttestOneSample", {"d": 0.5498091471622846, "n": 160, "alpha": 0.1, "tails": 1}, 0.9999999922044497], ["anovaBetween", {"f": 0.36719218467612785, "k": 2, "n": 194, "alpha": 0.1}, 0.9999999876423192], ["anovaRepeated", {"f": 0.36719218467612785, "m": 6, "rho": 0.6386102430163637, "eps": 0.3564579624322529, "n": 35, "alpha": 0.1}, 0.9994319406824141], ["regression", {"f2": 0.19964248483692648, "p": 2, "n": 238, "alpha": 0.1}, 0.9999993444028638], ["chisquare", {"w": 0.41605860188916904, "df": 9, "n": 384, "alpha": 0.1}, 0.9999997497108425], ["ttestIndependent", {"d": 1.2607682221936614, "n": 263, "alpha": 0.1, "tails": 1}, 1.0], ["ttestOneSample", {"d": 1.2607682221936614, "n": 263, "alpha": 0.1, "tails": 1}, 1.0], ["anovaBetween", {"f": 0.612693685769722, "k": 6, "n": 154, "alpha": 0.1}, 1.0], ["anovaRepeated", {"f": 0.612693685769722, "m": 2, "rho": 0.23130756155491214, "eps": 1.0, "n": 71, "alpha": 0.1}, 0.9999999999794249], ["regression", {"f2": 0.09361643455011227, "p": 2, "n": 148, "alpha": 0.1}, 0.9578610247777393], ["chisquare", {"w": 0.3809991462825842, "df": 3, "n": 321, "alpha": 0.1}, 0.9999974528365977], ["ttestIndependent", {"d": 0.31917388171496225, "n": 145, "alpha": 0.01, "tails": 1}, 0.6474871785012679], ["ttestOneSample", {"d": 0.31917388171496225, "n": 145, "alpha": 0.01, "tails": 1}, 0.930664053794804], ["anovaBetween", {"f": 0.26249855401868905, "k": 3, "n": 173, "alpha": 0.01}, 0.9987979344253647], ["anovaRepeated", {"f": 0.26249855401868905, "m": 7, "rho": 0.023212163335915383, "eps": 0.3197825985676356, "n": 82, "alpha": 0.01}, 0.7534512337699737], ["regression", {"f2": 0.28986533484063126, "p": 3, "n": 255, "alpha": 0.01}, 0.9999999461094657], ["chisquare", {"w": 0.393629915406779, "df": 1, "n": 85, "alpha": 0.01}, 0.853888894202742], ["ttestIndependent", {"d": 1.5952591812327754, "n": 110, "alpha": 0.001, "tails": 1}, 1.0], ["ttestOneSample", {"d": 1.5952591812327754, "n": 110, "alpha": 0.001, "tails": 1}, 1.0], ["anovaBetween", {"f": 0.5128466248017229, "k": 5, "n": 39, "alpha": 0.001}, 0.9984774483596219], ["anovaRepeated", {"f": 0.5128466248017229, "m": 2, "rho": 0.3758360123123729, "eps": 1.0, "n": 83, "alpha": 0.001}, 0.9999991622623692], ["regression", {"f2": 0.5550480328220263, "p": 10, "n": 58, "alpha": 0.001}, 0.6241001968236444], ["chisquare", {"w": 0.7201181429459076, "df": 7, "n": 335, "alpha": 0.001}, 1.0], ["ttestIndependent", {"d": 1.343451630557433, "n": 393, "alpha": 0.01, "tails": 1}, 1.0], ["ttestOneSample", {"d": 1.343451630557433, "n": 393, "alpha": 0.01, "tails": 1}, 1.0], ["anovaBetween", {"f": 0.6291544314749533, "k": 5, "n": 189, "alpha": 0.01}, 1.0], ["anovaRepeated", {"f": 0.6291544314749533, "m": 3, "rho": 0.85802040935807, "eps": 0.9430985748820413, "n": 32, "alpha": 0.01}, 1.0], ["regression", {"f2": 0.19596909656729125, "p": 2, "n": 101, "alpha": 0.01}, 0.9262425627541411], ["chisquare", {"w": 0.6732104094560536, "df": 1, "n": 341, "alpha": 0.01}, 1.0], ["ttestIndependent", {"d": 1.243253784401409, "n": 395, "alpha": 0.1, "tails": 2}, 1.0], ["anovaBetween", {"f": 0.5588041501220844, "k": 6, "n": 134, "alpha": 0.1}, 1.0], ["anovaRepeated", {"f": 0.5588041501220844, "m": 4, "rho": 0.857180620212852, "eps": 0.7385741524856577, "n": 115, "alpha": 0.1}, 1.0], ["regression", {"f2": 0.312597571561375, "p": 11, "n": 109, "alpha": 0.1}, 0.9933201671368586], ["chisquare", {"w": 0.06399715616090416, "df": 5, "n": 363, "alpha": 0.1}, 0.21063547386111373], ["ttestIndependent", {"d": 0.8710497254314897, "n": 291, "alpha": 0.01, "tails": 2}, 0.9999999999999987], ["ttestOneSample", {"d": 0.8710497254314897, "n": 291, "alpha": 0.01, "tails": 2}, 1.0], ["anovaBetween", {"f": 0.6166445718877246, "k": 7, "n": 21, "alpha": 0.01}, 0.9998461098624334], ["anovaRepeated", {"f": 0.6166445718877246, "m": 4, "rho": 0.06974817276357964, "eps": 0.42148201655258416, "n": 112, "alpha": 0.01}, 0.9999999988507003], ["regression", {"f2": 0.18931163711704374, "p": 3, "n": 292, "alpha": 0.01}, 0.99998609289509], ["chisquare", {"w": 0.7459974337175658, "df": 5, "n": 11, "alpha": 0.01}, 0.22289946705381455], ["ttestIndependent", {"d": 1.37690125120781, "n": 359, "alpha": 0.01, "tails": 1}, 1.0], ["ttestOneSample", {"d": 1.37690125120781, "n": 359, "alpha": 0.01, "tails": 1}, 1.0], ["anovaBetween", {"f": 0.35244004601601814, "k": 4, "n": 171, "alpha": 0.01}, 0.9999999989140401], ["anovaRepeated", {"f": 0.35244004601601814, "m": 4, "rho": 0.7082706258591042, "eps": 0.49698390081277266, "n": 4, "alpha": 0.01}, 0.06761254723334824], ["regression", {"f2": 0.48170004298783065, "p": 2, "n": 46, "alpha": 0.01}, 0.9402696949677296], ["chisquare", {"w": 0.5647464874983684, "df": 9, "n": 110, "alpha": 0.01}, 0.9789992299305513], ["ttestIndependent", {"d": 1.8814786712942666, "n": 302, "alpha": 0.001, "tails": 1}, 1.0], ["ttestOneSample", {"d": 1.8814786712942666, "n": 302, "alpha": 0.001, "tails": 1}, 1.0], ["anovaBetween", {"f": 0.5768044085328924, "k": 3, "n": 86, "alpha": 0.001}, 0.9999999815030193], ["anovaRepeated", {"f": 0.5768044085328924, "m": 2, "rho": 0.7335322822870491, "eps": 1.0, "n": 183, "alpha": 0.001}, 1.0], ["regression", {"f2": 0.03077839967466553, "p": 8, "n": 175, "alpha": 0.001}, 0.030673946930614805], ["chisquare", {"w": 0.6849662104885331, "df": 7, "n": 254, "alpha": 0.001}, 0.9999999999143231], ["ttestIndependent", {"d": 1.5411514736158258, "n": 111, "alpha": 0.001, "tails": 1}, 0.9999999999999999], ["ttestOneSample", {"d": 1.5411514736158258, "n": 111, "alpha": 0.001, "tails": 1}, 1.0], ["anovaBetween", {"f": 0.28459767991030105, "k": 6, "n": 122, "alpha": 0.001}, 0.9997240681464928], ["anovaRepeated", {"f": 0.28459767991030105, "m": 5, "rho": 0.40923928838010254, "eps": 0.8967671992790859, "n": 127, "alpha": 0.001}, 0.999999064228261], ["regression", {"f2": 0.4570610558598696, "p": 13, "n": 98, "alpha": 0.001}, 0.8829791581869436], ["chisquare", {"w": 0.5267556163023661, "df": 3, "n": 371, "alpha": 0.001}, 0.9999999998130427], ["ttestIndependent", {"d": 1.4635959869143083, "n": 69, "alpha": 0.001, "tails": 1}, 0.999999956671815], ["ttestOneSample", {"d": 1.4635959869143083, "n": 69, "alpha": 0.001, "tails": 1}, 1.0], ["anovaBetween", {"f": 0.3406166690770088, "k": 6, "n": 26, "alpha": 0.001}, 0.5196783641199239], ["anovaRepeated", {"f": 0.3406166690770088, "m": 2, "rho": 0.8666219865421764, "eps": 1.0, "n": 48, "alpha": 0.001}, 0.999999939858283], ["regression", {"f2": 0.4411762559982835, "p": 3, "n": 149, "alpha": 0.001}, 0.9999709889158418], ["chisquare", {"w": 0.40196404465161034, "df": 4, "n": 31, "alpha": 0.001}, 0.05727613541172331], ["ttestIndependent", {"d": 0.6116128170384789, "n": 180, "alpha": 0.1, "tails": 1}, 0.9999968198056409], ["ttestOneSample", {"d": 0.6116128170384789, "n": 180, "alpha": 0.1, "tails": 1}, 0.9999999999974916], ["anovaBetween", {"f": 0.10776294999100493, "k": 5, "n": 63, "alpha": 0.1}, 0.41122932567103926], ["anovaRepeated", {"f": 0.10776294999100493, "m": 7, "rho": 0.24399560637414064, "eps": 0.31080759390123053, "n": 47, "alpha": 0.1}, 0.28618032241293706], ["regression", {"f2": 0.2848156061535558, "p": 10, "n": 30, "alpha": 0.1}, 0.4477563908865809], ["chisquare", {"w": 0.21079709832337257, "df": 4, "n": 370, "alpha": 0.1}, 0.956966317128724], ["ttestIndependent", {"d": 0.5823201644610013, "n": 33, "alpha": 0.1, "tails": 2}, 0.7566364724943752], ["ttestOneSample", {"d": 0.5823201644610013, "n": 33, "alpha": 0.1, "tails": 2}, 0.948273307231838], ["anovaBetween", {"f": 0.43004424863357343, "k": 5, "n": 106, "alpha": 0.1}, 0.999999999999897], ["anovaRepeated", {"f": 0.43004424863357343, "m": 2, "rho": 0.11238694413427781, "eps": 1.0, "n": 165, "alpha": 0.1}, 0.9999999999811082], ["regression", {"f2": 0.48471984708056276, "p": 7, "n": 110, "alpha": 0.1}, 0.9999878427002911], ["chisquare", {"w": 0.49610985243519307, "df": 1, "n": 227, "alpha": 0.1}, 0.9999999972252238], ["ttestIndependent", {"d": 0.06115873727815242, "n": 347, "alpha": 0.1, "tails": 2}, 0.20758672826159233], ["ttestOneSample", {"d": 0.06115873727815242, "n": 347, "alpha": 0.1, "tails": 2}, 0.3084920598733646], ["anovaBetween", {"f": 0.3267535619613172, "k": 4, "n": 105, "alpha": 0.1}, 0.9999948117221059], ["anovaRepeated", {"f": 0.3267535619613172, "m": 5, "rho": 0.06589709713153687, "eps": 0.4486949216312011, "n": 152, "alpha": 0.1}, 0.9999900335826891], ["regression", {"f2": 0.28703817129673564, "p": 5, "n": 245, "alpha": 0.1}, 0.9999999920283105], ["chisquare", {"w": 0.3898627411187807, "df": 9, "n": 484, "alpha": 0.1}, 0.9999999718266115], ["ttestIndependent", {"d": 0.13135801435847094, "n": 300, "alpha": 0.1, "tails": 1}, 0.6278422558178172], ["ttestOneSample", {"d": 0.13135801435847094, "n": 300, "alpha": 0.1, "tails": 1}, 0.8390369466920482], ["anovaBetween", {"f": 0.16503017117722302, "k": 4, "n": 38, "alpha": 0.1}, 0.4891341721357784], ["anovaRepeated", {"f": 0.16503017117722302, "m": 2, "rho": 0.5110743211030945, "eps": 1.0, "n": 116, "alpha": 0.1}, 0.9731205578650758], ["regression", {"f2": 0.39179758305873985, "p": 9, "n": 237, "alpha": 0.1}, 0.9999999998469302], ["chisquare", {"w": 0.4783421427151691, "df": 4, "n": 344, "alpha": 0.1}, 0.999999999905954], ["ttestIndependent", {"d": 1.6154178296656032, "n": 236, "alpha": 0.1, "tails": 2}, 1.0], ["anovaBetween", {"f": 0.19860804235327328, "k": 7, "n": 111, "alpha": 0.1}, 0.9977711184348023], ["anovaRepeated", {"f": 0.19860804235327328, "m": 4, "rho": 0.44184226239975005, "eps": 0.4439570216433284, "n": 118, "alpha": 0.1}, 0.9798619548990275], ["regression", {"f2": 0.4920067200369048, "p": 8, "n": 189, "alpha": 0.1}, 0.9999999999154316], ["chisquare", {"w": 0.1513157701083423, "df": 10, "n": 274, "alpha": 0.1}, 0.4658848074624118], ["ttestIndependent", {"d": 0.8358843125559393, "n": 166, "alpha": 0.1, "tails": 2}, 0.9999999986974323], ["ttestOneSample", {"d": 0.8358843125559393, "n": 166, "alpha": 0.1, "tails": 2}, 1.0], ["anovaBetween", {"f": 0.3292103080025827, "k": 3, "n": 140, "alpha": 0.1}, 0.999998752177501], ["anovaRepeated", {"f": 0.3292103080025827, "m": 5, "rho": 0.617994335891634, "eps": 0.6693814163168251, "n": 32, "alpha": 0.1}, 0.9994258979089884], ["regression", {"f2": 0.49255297201441217, "p": 2, "n": 203, "alpha": 0.1}, 0.9999999999999989], ["chisquare", {"w": 0.12596963183136678, "df": 11, "n": 195, "alpha": 0.1}, 0.2614049724482817], ["ttestIndependent", {"d": 1.7058525716134545, "n": 71, "alpha": 0.001, "tails": 2}, 0.9999999999873814], ["anovaBetween", {"f": 0.08320531571002916, "k": 3, "n": 182, "alpha": 0.001}, 0.055073400013261053], ["anovaRepeated", {"f": 0.08320531571002916, "m": 5, "rho": 0.17324515174358907, "eps": 0.6021495301670006, "n": 69, "alpha": 0.001}, 0.012045121566302297], ["regression", {"f2": 0.05140221257367289, "p": 7, "n": 277, "alpha": 0.001}, 0.29562592069476384], ["chisquare", {"w": 0.17845933474366737, "df": 2, "n": 246, "alpha": 0.001}, 0.2233631195868713], ["ttestOneSample", {"d": 1.5037275018386842, "n": 192, "alpha": 0.1, "tails": 2}, 1.0], ["anovaBetween", {"f": 0.15585256357964772, "k": 4, "n": 176, "alpha": 0.1}, 0.9737869663142124], ["anovaRepeated", {"f": 0.15585256357964772, "m": 4, "rho": 0.8838838064413782, "eps": 0.8338147643584821, "n": 163, "alpha": 0.1}, 1.0], ["regression", {"f2": 0.48684341551500404, "p": 2, "n": 81, "alpha": 0.1}, 0.9999849526717216], ["chisquare", {"w": 0.6360473615835173, "df": 4, "n": 128, "alpha": 0.1}, 0.9999988941299174], ["ttestIndependent", {"d": 0.3665051314202719, "n": 348, "alpha": 0.001, "tails": 1}, 0.9579748406193209], ["ttestOneSample", {"d": 0.3665051314202719, "n": 348, "alpha": 0.001, "tails": 1}, 0.9998920115535845], ["anovaBetween", {"f": 0.5463166987181334, "k": 4, "n": 92, "alpha": 0.001}, 0.9999999999537929], ["anovaRepeated", {"f": 0.5463166987181334, "m": 3, "rho": 0.1488579908016561, "eps": 0.56955925660428, "n": 103, "alpha": 0.001}, 0.9999919444451234], ["regression", {"f2": 0.04091113664044794, "p": 3, "n": 88, "alpha": 0.001}, 0.031635556005078856], ["chisquare", {"w": 0.212408575332529, "df": 11, "n": 69, "alpha": 0.001}, 0.009523114802168312], ["ttestIndependent", {"d": 0.7451943622182148, "n": 164, "alpha": 0.05, "tails": 1}, 0.9999998201181506], ["ttestOneSample", {"d": 0.7451943622182148, "n": 164, "alpha": 0.05, "tails": 1}, 0.999999999999998], ["anovaBetween", {"f": 0.2606591484742536, "k": 5, "n": 78, "alpha": 0.05}, 0.9921166129445673], ["anovaRepeated", {"f": 0.2606591484742536, "m": 2, "rho": 0.29799914540101397, "eps": 1.0, "n": 155, "alpha": 0.05}, 0.9997522140448929], ["regression", {"f2": 0.24868357572160935, "p": 4, "n": 131, "alpha": 0.05}, 0.9980137068133662], ["chisquare", {"w": 0.35501096303325, "df": 9, "n": 111, "alpha": 0.05}, 0.7433226717866803], ["ttestIndependent", {"d": 0.6555327944364835, "n": 367, "alpha": 0.1, "tails": 2}, 0.999999999999753], ["ttestOneSample", {"d": 0.6555327944364835, "n": 367, "alpha": 0.1, "tails": 2}, 1.0], ["anovaBetween", {"f": 0.23983773715367135, "k": 2, "n": 147, "alpha": 0.1}, 0.9930134631792353], ["anovaRepeated", {"f": 0.23983773715367135, "m": 4, "rho": 0.39409293718035016, "eps": 0.7349816193338775, "n": 31, "alpha": 0.1}, 0.8170872593652166], ["regression", {"f2": 0.09608189622923972, "p": 12, "n": 281, "alpha": 0.1}, 0.9761571366205797], ["chisquare", {"w": 0.5842720064948512, "df": 10, "n": 240, "alpha": 0.1}, 0.9999999964092134], ["ttestIndependent", {"d": 1.946683192234484, "n": 81, "alpha": 0.1, "tails": 1}, 1.0], ["ttestOneSample", {"d": 1.946683192234484, "n": 81, "alpha": 0.1, "tails": 1}, 1.0], ["anovaBetween", {"f": 0.14664400682282097, "k": 6, "n": 34, "alpha": 0.1}, 0.4356553749131091], ["anovaRepeated", {"f": 0.14664400682282097, "m": 7, "rho": 0.09278474449701117, "eps": 0.24388269558321937, "n": 164, "alpha": 0.1}, 0.778846335848469], ["regression", {"f2": 0.5633959045186087, "p": 5, "n": 276, "alpha": 0.1}, 1.0], ["chisquare", {"w": 0.7386554308101518, "df": 1, "n": 178, "alpha": 0.1}, 1.0], ["ttestIndependent", {"d": 1.1587538645855961, "n": 29, "alpha": 0.05, "tails": 2}, 0.9912399682421824], ["ttestOneSample", {"d": 1.1587538645855961, "n": 29, "alpha": 0.05, "tails": 2}, 0.9999749778694761], ["anovaBetween", {"f": 0.47298841165101047, "k": 7, "n": 93, "alpha": 0.05}, 1.0], ["anovaRepeated", {"f": 0.47298841165101047, "m": 4, "rho": 0.6107571874656564, "eps": 0.9981516987114654, "n": 148, "alpha": 0.05}, 1.0], ["regression", {"f2": 0.48958469706411256, "p": 9, "n": 56, "alpha": 0.05}, 0.9436121555807896], ["chisquare", {"w": 0.35831974017842977, "df": 8, "n": 392, "alpha": 0.05}, 0.9999318170148865], ["ttestIndependent", {"d": 1.9843964665633451, "n": 196, "alpha": 0.05, "tails": 2}, 1.0], ["anovaBetween", {"f": 0.3897037032787026, "k": 3, "n": 62, "alpha": 0.05}, 0.99846809019428], ["anovaRepeated", {"f": 0.3897037032787026, "m": 7, "rho": 0.8511645419634484, "eps": 0.4773948690607458, "n": 82, "alpha": 0.05}, 1.0], ["regression", {"f2": 0.24947578161448397, "p": 14, "n": 228, "alpha": 0.05}, 0.9998128487443657], ["chisquare", {"w": 0.6174645464548599, "df": 5, "n": 47, "alpha": 0.05}, 0.9256821314456557], ["ttestIndependent", {"d": 0.8029320376727334, "n": 180, "alpha": 0.01, "tails": 1}, 0.9999999287442024], ["ttestOneSample", {"d": 0.8029320376727334, "n": 180, "alpha": 0.01, "tails": 1}, 1.0], ["anovaBetween", {"f": 0.15486323480784608, "k": 2, "n": 88, "alpha": 0.01}, 0.29429297607383403], ["anovaRepeated", {"f": 0.15486323480784608, "m": 2, "rho": 0.678593830216903, "eps": 1.0, "n": 15, "alpha": 0.01}, 0.10578589010481165], ["regression", {"f2": 0.4833779167641692, "p": 7, "n": 204, "alpha": 0.01}, 0.9999999975792374], ["chisquare", {"w": 0.22257962186829855, "df": 6, "n": 120, "alpha": 0.01}, 0.19127747748204715], ["ttestIndependent", {"d": 0.6426537327456505, "n": 210, "alpha": 0.05, "tails": 1}, 0.9999995882067418], ["ttestOneSample", {"d": 0.6426537327456505, "n": 210, "alpha": 0.05, "tails": 1}, 0.9999999999999889], ["anovaBetween", {"f": 0.3306361896838456, "k": 6, "n": 101, "alpha": 0.05}, 0.999999870103506], ["anovaRepeated", {"f": 0.3306361896838456, "m": 3, "rho": 0.5726714129513759, "eps": 0.5932852506850496, "n": 54, "alpha": 0.05}, 0.9976820808058534], ["regression", {"f2": 0.42130861053365387, "p": 2, "n": 50, "alpha": 0.05}, 0.9840932711445342], ["chisquare", {"w": 0.2722734522026627, "df": 9, "n": 246, "alpha": 0.05}, 0.8684229838397952], ["ttestIndependent", {"d": 0.8384220121301391, "n": 16, "alpha": 0.05, "tails": 2}, 0.6312216824532322], ["ttestOneSample", {"d": 0.8384220121301391, "n": 16, "alpha": 0.05, "tails": 2}, 0.8795237907317963], ["anovaBetween", {"f": 0.2400638952972568, "k": 7, "n": 116, "alpha": 0.05}, 0.9999182965878243], ["anovaRepeated", {"f": 0.2400638952972568, "m": 5, "rho": 0.5485946074297781, "eps": 0.6924233833128116, "n": 72, "alpha": 0.05}, 0.9990011146071043], ["regression", {"f2": 0.4268833128653324, "p": 11, "n": 57, "alpha": 0.05}, 0.8741894851538515], ["chisquare", {"w": 0.11002195683265935, "df": 7, "n": 485, "alpha": 0.05}, 0.3697237657945741], ["ttestIndependent", {"d": 0.5444188782047332, "n": 310, "alpha": 0.01, "tails": 1}, 0.9999954332515923], ["ttestOneSample", {"d": 0.5444188782047332, "n": 310, "alpha": 0.01, "tails": 1}, 0.9999999999997339], ["anovaBetween", {"f": 0.7936242196456857, "k": 3, "n": 120, "alpha": 0.01}, 1.0], ["anovaRepeated", {"f": 0.7936242196456857, "m": 3, "rho": 0.5447630470399353, "eps": 0.9953170762218324, "n": 97, "alpha": 0.01}, 1.0], ["regression", {"f2": 0.034986399143568964, "p": 14, "n": 243, "alpha": 0.01}, 0.17121104317242042], ["chisquare", {"w": 0.5009785072671934, "df": 6, "n": 143, "alpha": 0.01}, 0.991714186350696], ["ttestIndependent", {"d": 0.6894217897550721, "n": 136, "alpha": 0.05, "tails": 1}, 0.9999716279275864], ["ttestOneSample", {"d": 0.6894217897550721, "n": 136, "alpha": 0.05, "tails": 1}, 0.9999999998952929], ["anovaBetween", {"f": 0.07642752591950099, "k": 7, "n": 3, "alpha": 0.05}, 0.05325121108356283], ["anovaRepeated", {"f": 0.07642752591950099, "m": 6, "rho": 0.06829839114420931, "eps": 0.36198496925559837, "n": 111, "alpha": 0.05}, 0.18431142105410117], ["regression", {"f2": 0.05157804251274068, "p": 12, "n": 109, "alpha": 0.05}, 0.24926981935294984], ["chisquare", {"w": 0.0731448799909215, "df": 3, "n": 463, "alpha": 0.05}, 0.23111454029653022], ["ttestIndependent", {"d": 0.44952469824839725, "n": 236, "alpha": 0.1, "tails": 1}, 0.9998392077697128], ["ttestOneSample", {"d": 0.44952469824839725, "n": 236, "alpha": 0.1, "tails": 1}, 0.9999999900023074], ["anovaBetween", {"f": 0.05708400595879119, "k": 6, "n": 120, "alpha": 0.1}, 0.27852927388367316], ["anovaRepeated", {"f": 0.05708400595879119, "m": 3, "rho": 0.8646746751498959, "eps": 0.9488450864624849, "n": 41, "alpha": 0.1}, 0.42164581997924633], ["regression", {"f2": 0.06498963510770352, "p": 9, "n": 263, "alpha": 0.1}, 0.8969232472053794], ["chisquare", {"w": 0.07094941261827052, "df": 4, "n": 419, "alpha": 0.1}, 0.2794387899505497], ["ttestIndependent", {"d": 0.296019173987071, "n": 13, "alpha": 0.001, "tails": 2}, 0.004493894517395017], ["ttestOneSample", {"d": 0.296019173987071, "n": 13, "alpha": 0.001, "tails": 2}, 0.007471114694985945], ["anovaBetween", {"f": 0.1253321331934601, "k": 6, "n": 127, "alpha": 0.001}, 0.27987531077946515], ["anovaRepeated", {"f": 0.1253321331934601, "m": 3, "rho": 0.8125271847342296, "eps": 0.6677262117653602, "n": 34, "alpha": 0.001}, 0.12274473634536585], ["regression", {"f2": 0.06105828753603687, "p": 8, "n": 106, "alpha": 0.001}, 0.04025908599461917], ["chisquare", {"w": 0.6469478914603624, "df": 6, "n": 339, "alpha": 0.001}, 0.9999999999999672], ["ttestIndependent", {"d": 1.2549300416746814, "n": 12, "alpha": 0.001, "tails": 2}, 0.27924705916742876], ["ttestOneSample", {"d": 1.2549300416746814, "n": 12, "alpha": 0.001, "tails": 2}, 0.5076606134578211], ["anovaBetween", {"f": 0.24522955012252606, "k": 2, "n": 48, "alpha": 0.001}, 0.1694276193339916], ["anovaRepeated", {"f": 0.24522955012252606, "m": 5, "rho": 0.8570087445806401, "eps": 0.8628489565587781, "n": 183, "alpha": 0.001}, 1.0], ["regression", {"f2": 0.31610296150604317, "p": 9, "n": 70, "alpha": 0.001}, 0.4113420350357966], ["chisquare", {"w": 0.7180372006590419, "df": 1, "n": 156, "alpha": 0.001}, 0.9999999931763017], ["ttestIndependent", {"d": 1.4014898899549761, "n": 54, "alpha": 0.001, "tails": 1}, 0.9999715356536406], ["ttestOneSample", {"d": 1.4014898899549761, "n": 54, "alpha": 0.001, "tails": 1}, 0.9999999999907268], ["anovaBetween", {"f": 0.6399129979007153, "k": 6, "n": 162, "alpha": 0.001}, 1.0], ["anovaRepeated", {"f": 0.6399129979007153, "m": 3, "rho": 0.1593501999002824, "eps": 0.5176511082899526, "n": 92, "alpha": 0.001}, 0.9999991577087023], ["regression", {"f2": 0.5868415032183019, "p": 4, "n": 256, "alpha": 0.001}, 0.9999999999999993], ["chisquare", {"w": 0.2331016285879411, "df": 11, "n": 433, "alpha": 0.001}, 0.5878030748445292], ["ttestIndependent", {"d": 0.6571203319517518, "n": 144, "alpha": 0.1, "tails": 1}, 0.9999909148350143], ["ttestOneSample", {"d": 0.6571203319517518, "n": 144, "alpha": 0.1, "tails": 1}, 0.9999999999766351], ["anovaBetween", {"f": 0.056126136291097875, "k": 5, "n": 144, "alpha": 0.1}, 0.2924681871910423], ["anovaRepeated", {"f": 0.056126136291097875, "m": 4, "rho": 0.17959947172451649, "eps": 0.8083047957201179, "n": 140, "alpha": 0.1}, 0.2855230428441641], ["regression", {"f2": 0.5226230516599271, "p": 8, "n": 264, "alpha": 0.1}, 1.0], ["chisquare", {"w": 0.2875691973125637, "df": 10, "n": 399, "alpha": 0.1}, 0.9964038571476497], ["ttestIndependent", {"d": 1.032795240626865, "n": 375, "alpha": 0.01, "tails": 2}, 1.0], ["ttestOneSample", {"d": 1.032795240626865, "n": 375, "alpha": 0.01, "tails": 2}, 1.0], ["anovaBetween", {"f": 0.08441384828146144, "k": 2, "n": 22, "alpha": 0.01}, 0.021720223714433107], ["anovaRepeated", {"f": 0.08441384828146144, "m": 4, "rho": 0.5212472661250198, "eps": 0.36966198212922696, "n": 198, "alpha": 0.01}, 0.2937668170012988], ["regression", {"f2": 0.3074216567649239, "p": 10, "n": 159, "alpha": 0.01}, 0.9965152068466032], ["chisquare", {"w": 0.3765408813600307, "df": 11, "n": 475, "alpha": 0.01}, 0.9999700710131761], ["ttestIndependent", {"d": 0.293686972633903, "n": 260, "alpha": 0.01, "tails": 2}, 0.776966592373907], ["ttestOneSample", {"d": 0.293686972633903, "n": 260, "alpha": 0.01, "tails": 2}, 0.9833852497796973], ["anovaBetween", {"f": 0.35561645433536276, "k": 2, "n": 138, "alpha": 0.01}, 0.9995099354428415], ["anovaRepeated", {"f": 0.35561645433536276, "m": 7, "rho": 0.5613773356200187, "eps": 0.7748584399162267, "n": 175, "alpha": 0.01}, 1.0], ["regression", {"f2": 0.13393359247352266, "p": 9, "n": 130, "alpha": 0.01}, 0.6062651557359057], ["chisquare", {"w": 0.06051573654657459, "df": 9, "n": 219, "alpha": 0.01}, 0.018245957165693927], ["ttestIndependent", {"d": 0.9686283856757515, "n": 80, "alpha": 0.05, "tails": 2}, 0.9999817514635571], ["ttestOneSample", {"d": 0.9686283856757515, "n": 80, "alpha": 0.05, "tails": 2}, 0.9999999999787956], ["anovaBetween", {"f": 0.45427689313637537, "k": 4, "n": 195, "alpha": 0.05}, 1.0], ["anovaRepeated", {"f": 0.45427689313637537, "m": 3, "rho": 0.3859018468654835, "eps": 0.8301335529159608, "n": 15, "alpha": 0.05}, 0.8760932675489158], ["regression", {"f2": 0.15906569863571376, "p": 5, "n": 23, "alpha": 0.05}, 0.20309737784859408], ["chisquare", {"w": 0.06375210344459566, "df": 9, "n": 272, "alpha": 0.05}, 0.08812886592813757], ["ttestIndependent", {"d": 1.0321955324895913, "n": 399, "alpha": 0.05, "tails": 1}, 1.0], ["ttestOneSample", {"d": 1.0321955324895913, "n": 399, "alpha": 0.05, "tails": 1}, 1.0], ["anovaBetween", {"f": 0.5426052603154266, "k": 3, "n": 185, "alpha": 0.05}, 1.0], ["anovaRepeated", {"f": 0.5426052603154266, "m": 3, "rho": 0.8159868215122424, "eps": 0.9800407275609397, "n": 193, "alpha": 0.05}, 1.0], ["regression", {"f2": 0.28458017429564425, "p": 7, "n": 200, "alpha": 0.05}, 0.9999877511225155], ["chisquare", {"w": 0.2673783481832545, "df": 10, "n": 291, "alpha": 0.05}, 0.9045775709095853], ["anovaBetween", {"f": 0.5019512534425687, "k": 5, "n": 68, "alpha": 0.1}, 0.9999999999891525], ["anovaRepeated", {"f": 0.5019512534425687, "m": 3, "rho": 0.04889230684717843, "eps": 0.9036273138213785, "n": 185, "alpha": 0.1}, 1.0], ["regression", {"f2": 0.23364990192970228, "p": 10, "n": 168, "alpha": 0.1}, 0.9987460171757986], ["chisquare", {"w": 0.3127065928435679, "df": 10, "n": 39, "alpha": 0.1}, 0.31415361149860555], ["ttestIndependent", {"d": 1.2651171983507132, "n": 29, "alpha": 0.05, "tails": 1}, 0.9990751285109655], ["ttestOneSample", {"d": 1.2651171983507132, "n": 29, "alpha": 0.05, "tails": 1}, 0.999999705179458], ["anovaBetween", {"f": 0.5520555052754402, "k": 2, "n": 15, "alpha": 0.05}, 0.8311238500658926], ["anovaRepeated", {"f": 0.5520555052754402, "m": 7, "rho": 0.8826984931933719, "eps": 0.9077010145287422, "n": 130, "alpha": 0.05}, 1.0], ["regression", {"f2": 0.11499245360650882, "p": 12, "n": 62, "alpha": 0.05}, 0.2894773899502844], ["chisquare", {"w": 0.20204240197187473, "df": 11, "n": 317, "alpha": 0.05}, 0.6611028184069999], ["ttestIndependent", {"d": 1.2627212160792332, "n": 351, "alpha": 0.1, "tails": 1}, 1.0], ["ttestOneSample", {"d": 1.2627212160792332, "n": 351, "alpha": 0.1, "tails": 1}, 1.0], ["anovaBetween", {"f": 0.20031888975168538, "k": 4, "n": 105, "alpha": 0.1}, 0.9716135838475958], ["anovaRepeated", {"f": 0.20031888975168538, "m": 2, "rho": 0.26155790578529, "eps": 1.0, "n": 105, "alpha": 0.1}, 0.9564740068678874], ["regression", {"f2": 0.48269086824179697, "p": 5, "n": 44, "alpha": 0.1}, 0.9682252763538518], ["chisquare", {"w": 0.741802535014635, "df": 9, "n": 75, "alpha": 0.1}, 0.9996593097166977], ["ttestIndependent", {"d": 0.5640837743589905, "n": 298, "alpha": 0.1, "tails": 1}, 0.9999999892327038], ["ttestOneSample", {"d": 0.5640837743589905, "n": 298, "alpha": 0.1, "tails": 1}, 1.0], ["anovaBetween", {"f": 0.19146989531025527, "k": 2, "n": 172, "alpha": 0.1}, 0.9712406707846261], ["anovaRepeated", {"f": 0.19146989531025527, "m": 5, "rho": 0.3800647106312716, "eps": 0.5719218213544377, "n": 139, "alpha": 0.1}, 0.9971547520117339], ["regression", {"f2": 0.4021073797293377, "p": 3, "n": 113, "alpha": 0.1}, 0.9999941208613038], ["chisquare", {"w": 0.3493601589305512, "df": 4, "n": 471, "alpha": 0.1}, 0.9999998381678439], ["ttestIndependent", {"d": 0.5303936160293178, "n": 362, "alpha": 0.01, "tails": 2}, 0.9999972329501765], ["anovaBetween", {"f": 0.282026542725022, "k": 4, "n": 144, "alpha": 0.01}, 0.999824492767265], ["anovaRepeated", {"f": 0.282026542725022, "m": 5, "rho": 0.3546715437012377, "eps": 0.6288713027772963, "n": 179, "alpha": 0.01}, 0.9999999040341837], ["regression", {"f2": 0.4069289301870211, "p": 5, "n": 264, "alpha": 0.01}, 0.9999999999838382], ["chisquare", {"w": 0.12076913085996922, "df": 10, "n": 72, "alpha": 0.01}, 0.02058363003500962], ["ttestIndependent", {"d": 0.1067552803533156, "n": 281, "alpha": 0.001, "tails": 2}, 0.021118525732755803], ["ttestOneSample", {"d": 0.1067552803533156, "n": 281, "alpha": 0.001, "tails": 2}, 0.06447985652267955], ["anovaBetween", {"f": 0.7691707762687128, "k": 3, "n": 115, "alpha": 0.001}, 1.0], ["anovaRepeated", {"f": 0.7691707762687128, "m": 2, "rho": 0.14525809251010546, "eps": 1.0, "n": 183, "alpha": 0.001}, 1.0], ["regression", {"f2": 0.2884572036864815, "p": 2, "n": 167, "alpha": 0.001}, 0.9992516618385394], ["chisquare", {"w": 0.28874116114502224, "df": 7, "n": 285, "alpha": 0.001}, 0.7117609012286049], ["anovaBetween", {"f": 0.15330658088190746, "k": 4, "n": 113, "alpha": 0.001}, 0.30037036568646747], ["anovaRepeated", {"f": 0.15330658088190746, "m": 3, "rho": 0.5665715457336113, "eps": 0.7141461650982633, "n": 110, "alpha": 0.001}, 0.5288140788499757], ["regression", {"f2": 0.24012678565850254, "p": 13, "n": 261, "alpha": 0.001}, 0.9961660954237613], ["chisquare", {"w": 0.43316530428354943, "df": 9, "n": 61, "alpha": 0.001}, 0.16974590893557567], ["ttestOneSample", {"d": 1.5445736854133207, "n": 216, "alpha": 0.05, "tails": 2}, 1.0], ["anovaBetween", {"f": 0.24273562621587658, "k": 6, "n": 162, "alpha": 0.05}, 0.9999979920960643], ["anovaRepeated", {"f": 0.24273562621587658, "m": 7, "rho": 0.6479407322745327, "eps": 0.5197936845499801, "n": 161, "alpha": 0.05}, 0.9999999999997385], ["regression", {"f2": 0.4698019598918437, "p": 6, "n": 165, "alpha": 0.05}, 0.9999999831594065], ["chisquare", {"w": 0.5297205594649227, "df": 2, "n": 287, "alpha": 0.05}, 0.9999999999828331], ["ttestOneSample", {"d": 1.7527368951943902, "n": 207, "alpha": 0.05, "tails": 2}, 1.0], ["anovaBetween", {"f": 0.3986695614146, "k": 5, "n": 95, "alpha": 0.05}, 0.9999999974693302], ["anovaRepeated", {"f": 0.3986695614146, "m": 7, "rho": 0.8274344697742005, "eps": 0.4302248339413244, "n": 59, "alpha": 0.05}, 1.0], ["regression", {"f2": 0.25151823268729834, "p": 12, "n": 212, "alpha": 0.05}, 0.9997583609815527], ["chisquare", {"w": 0.7515680987886331, "df": 11, "n": 474, "alpha": 0.05}, 1.0], ["ttestIndependent", {"d": 1.9893405319504516, "n": 168, "alpha": 0.001, "tails": 1}, 1.0], ["ttestOneSample", {"d": 1.9893405319504516, "n": 168, "alpha": 0.001, "tails": 1}, 1.0], ["anovaBetween", {"f": 0.1053901053062951, "k": 5, "n": 182, "alpha": 0.001}, 0.2343395118459896], ["anovaRepeated", {"f": 0.1053901053062951, "m": 4, "rho": 0.04452474577685709, "eps": 0.6992625439099189, "n": 154, "alpha": 0.001}, 0.08917751810486106], ["regression", {"f2": 0.22708479982403332, "p": 3, "n": 197, "alpha": 0.001}, 0.9966188006896112], ["chisquare", {"w": 0.5016590114597325, "df": 4, "n": 92, "alpha": 0.001}, 0.8014767730364907], ["ttestIndependent", {"d": 0.6912732620372442, "n": 374, "alpha": 0.1, "tails": 2}, 0.9999999999999969], ["anovaBetween", {"f": 0.05442437718753075, "k": 6, "n": 115, "alpha": 0.1}, 0.2541290252679342], ["anovaRepeated", {"f": 0.05442437718753075, "m": 6, "rho": 0.8646334409391755, "eps": 0.2950708406791959, "n": 76, "alpha": 0.1}, 0.4720226169903064], ["regression", {"f2": 0.3949780661151983, "p": 7, "n": 262, "alpha": 0.1}, 0.99999999999925], ["chisquare", {"w": 0.270420296705087, "df": 3, "n": 390, "alpha": 0.1}, 0.9990687230769553], ["ttestIndependent", {"d": 1.7948893636551846, "n": 389, "alpha": 0.1, "tails": 1}, 1.0], ["ttestOneSample", {"d": 1.7948893636551846, "n": 389, "alpha": 0.1, "tails": 1}, 1.0], ["anovaBetween", {"f": 0.13924479135128942, "k": 2, "n": 73, "alpha": 0.1}, 0.5123124167785801], ["anovaRepeated", {"f": 0.13924479135128942, "m": 6, "rho": 0.4042604723079304, "eps": 0.31797067172967836, "n": 153, "alpha": 0.1}, 0.8897095035737231], ["regression", {"f2": 0.18521178295653146, "p": 8, "n": 206, "alpha": 0.1}, 0.9992116920672232], ["chisquare", {"w": 0.6077854425755316, "df": 7, "n": 60, "alpha": 0.1}, 0.9766772019924962], ["ttestIndependent", {"d": 1.205091816563, "n": 26, "alpha": 0.1, "tails": 2}, 0.9958593132222274], ["ttestOneSample", {"d": 1.205091816563, "n": 26, "alpha": 0.1, "tails": 2}, 0.9999923696169436], ["anovaBetween", {"f": 0.39484807222039403, "k": 3, "n": 196, "alpha": 0.1}, 0.9999999999999708], ["anovaRepeated", {"f": 0.39484807222039403, "m": 2, "rho": 0.08753459586229521, "eps": 1.0, "n": 154, "alpha": 0.1}, 0.999999987768743], ["regression", {"f2": 0.534075279799534, "p": 4, "n": 177, "alpha": 0.1}, 0.9999999999993624], ["chisquare", {"w": 0.6403384335825038, "df": 1, "n": 435, "alpha": 0.1}, 1.0], ["ttestIndependent", {"d": 1.44527201002616, "n": 355, "alpha": 0.01, "tails": 1}, 1.0], ["ttestOneSample", {"d": 1.44527201002616, "n": 355, "alpha": 0.01, "tails": 1}, 1.0], ["anovaBetween", {"f": 0.24935775658124815, "k": 3, "n": 178, "alpha": 0.01}, 0.9976097097652653], ["anovaRepeated", {"f": 0.24935775658124815, "m": 3, "rho": 0.5321831863106486, "eps": 0.8139304583205202, "n": 44, "alpha": 0.01}, 0.8101800133142613], ["regression", {"f2": 0.01750385103521851, "p": 14, "n": 153, "alpha": 0.01}, 0.03462226495625269], ["chisquare", {"w": 0.3215018873770029, "df": 3, "n": 437, "alpha": 0.01}, 0.9998149074402871], ["ttestIndependent", {"d": 1.04838167387394, "n": 221, "alpha": 0.1, "tails": 1}, 1.0], ["ttestOneSample", {"d": 1.04838167387394, "n": 221, "alpha": 0.1, "tails": 1}, 1.0], ["anovaBetween", {"f": 0.5412944284825061, "k": 7, "n": 152, "alpha": 0.1}, 1.0], ["anovaRepeated", {"f": 0.5412944284825061, "m": 6, "rho": 0.07840477860676921, "eps": 0.5698454044933633, "n": 60, "alpha": 0.1}, 0.9999999955439443], ["regression", {"f2": 0.3629032238519267, "p": 6, "n": 265, "alpha": 0.1}, 0.9999999999967699], ["chisquare", {"w": 0.0899667982495443, "df": 3, "n": 222, "alpha": 0.1}, 0.2748394033987345], ["ttestIndependent", {"d": 1.1857286392769841, "n": 157, "alpha": 0.01, "tails": 1}, 0.9999999999999998], ["ttestOneSample", {"d": 1.1857286392769841, "n": 157, "alpha": 0.01, "tails": 1}, 1.0], ["anovaBetween", {"f": 0.7634990205128261, "k": 5, "n": 105, "alpha": 0.01}, 1.0], ["anovaRepeated", {"f": 0.7634990205128261, "m": 4, "rho": 0.3672859465003251, "eps": 0.7423426073177939, "n": 177, "alpha": 0.01}, 1.0], ["regression", {"f2": 0.4266249297648749, "p": 13, "n": 229, "alpha": 0.01}, 0.9999998671806708], ["chisquare", {"w": 0.6609245361914263, "df": 6, "n": 56, "alpha": 0.01}, 0.919970744303881], ["ttestIndependent", {"d": 0.6008739232504757, "n": 385, "alpha": 0.01, "tails": 1}, 0.9999999989869949], ["ttestOneSample", {"d": 0.6008739232504757, "n": 385, "alpha": 0.01, "tails": 1}, 1.0], ["anovaBetween", {"f": 0.6727999220628509, "k": 2, "n": 28, "alpha": 0.01}, 0.9893215532877334], ["anovaRepeated", {"f": 0.6727999220628509, "m": 7, "rho": 0.7626566331381823, "eps": 0.6745040231036624, "n": 62, "alpha": 0.01}, 1.0], ["regression", {"f2": 0.06134875349998762, "p": 9, "n": 158, "alpha": 0.01}, 0.2788587978949744], ["chisquare", {"w": 0.6397366268242577, "df": 4, "n": 37, "alpha": 0.01}, 0.7423889512809908], ["ttestIndependent", {"d": 1.7601004583623725, "n": 116, "alpha": 0.01, "tails": 2}, 1.0], ["ttestOneSample", {"d": 1.7601004583623725, "n": 116, "alpha": 0.01, "tails": 2}, 1.0], ["anovaBetween", {"f": 0.14589962518446625, "k": 3, "n": 57, "alpha": 0.01}, 0.1737626700810274], ["anovaRepeated", {"f": 0.14589962518446625, "m": 7, "rho": 0.431865509554749, "eps": 0.2707281484949841, "n": 100, "alpha": 0.01}, 0.4450703655141997], ["regression", {"f2": 0.15562337288441472, "p": 7, "n": 260, "alpha": 0.01}, 0.994249168013486], ["chisquare", {"w": 0.5301807872821633, "df": 5, "n": 304, "alpha": 0.01}, 0.9999999934802629], ["ttestIndependent", {"d": 0.36396735199196434, "n": 320, "alpha": 0.1, "tails": 2}, 0.9984321979426415], ["ttestOneSample", {"d": 0.36396735199196434, "n": 320, "alpha": 0.1, "tails": 2}, 0.9999993892677741], ["anovaBetween", {"f": 0.4189460003152918, "k": 5, "n": 97, "alpha": 0.1}, 0.999999999988186], ["anovaRepeated", {"f": 0.4189460003152918, "m": 6, "rho": 0.0782080579017115, "eps": 0.6086141167152427, "n": 197, "alpha": 0.1}, 1.0], ["regression", {"f2": 0.2453210549428428, "p": 6, "n": 274, "alpha": 0.1}, 0.9999999503947132], ["chisquare", {"w": 0.24628837986961155, "df": 11, "n": 280, "alpha": 0.1}, 0.8810639339354461], ["ttestIndependent", {"d": 1.8578043089354321, "n": 4, "alpha": 0.05, "tails": 1}, 0.7493251385550814], ["ttestOneSample", {"d": 1.8578043089354321, "n": 4, "alpha": 0.05, "tails": 1}, 0.8715519645482332], ["anovaBetween", {"f": 0.2050309074940746, "k": 2, "n": 147, "alpha": 0.05}, 0.9387056034643599], ["anovaRepeated", {"f": 0.2050309074940746, "m": 2, "rho": 0.6407002805809802, "eps": 1.0, "n": 166, "alpha": 0.05}, 0.9999886182666989], ["regression", {"f2": 0.5372425416350536, "p": 13, "n": 268, "alpha": 0.05}, 0.999999999999997], ["chisquare", {"w": 0.24209637974515924, "df": 11, "n": 331, "alpha": 0.05}, 0.86576717516368], ["ttestIndependent", {"d": 1.9269979310651306, "n": 156, "alpha": 0.001, "tails": 1}, 1.0], ["ttestOneSample", {"d": 1.9269979310651306, "n": 156, "alpha": 0.001, "tails": 1}, 1.0], ["anovaBetween", {"f": 0.09474491001074191, "k": 4, "n": 153, "alpha": 0.001}, 0.08416675766944402], ["anovaRepeated", {"f": 0.09474491001074191, "m": 4, "rho": 0.8253571795148908, "eps": 0.9784799774841535, "n": 141, "alpha": 0.001}, 0.9293039701537367], ["regression", {"f2": 0.5191673030367514, "p": 7, "n": 217, "alpha": 0.001}, 0.9999999964026646], ["chisquare", {"w": 0.6812765771749478, "df": 11, "n": 182, "alpha": 0.001}, 0.9999911942924379], ["ttestIndependent", {"d": 1.4685551261451628, "n": 248, "alpha": 0.1, "tails": 1}, 1.0], ["ttestOneSample", {"d": 1.4685551261451628, "n": 248, "alpha": 0.1, "tails": 1}, 1.0], ["anovaBetween", {"f": 0.33814908350128114, "k": 2, "n": 159, "alpha": 0.1}, 0.99999385127557], ["anovaRepeated", {"f": 0.33814908350128114, "m": 7, "rho": 0.5038069726158932, "eps": 0.6014500304644967, "n": 169, "alpha": 0.1}, 1.0], ["regression", {"f2": 0.1775836526177155, "p": 14, "n": 122, "alpha": 0.1}, 0.9022963484984294], ["chisquare", {"w": 0.7339848566668072, "df": 11, "n": 126, "alpha": 0.1}, 0.9999995834404283], ["ttestIndependent", {"d": 0.29679856366038504, "n": 132, "alpha": 0.01, "tails": 2}, 0.4286215493800313], ["ttestOneSample", {"d": 0.29679856366038504, "n": 132, "alpha": 0.01, "tails": 2}, 0.785483910713129], ["anovaBetween", {"f": 0.18935744255485348, "k": 2, "n": 183, "alpha": 0.01}, 0.8485572112104703], ["anovaRepeated", {"f": 0.18935744255485348, "m": 3, "rho": 0.801068926761921, "eps": 0.7990575656314443, "n": 5, "alpha": 0.01}, 0.05242460584903638], ["regression", {"f2": 0.44255327974992786, "p": 6, "n": 204, "alpha": 0.01}, 0.9999999889334509], ["chisquare", {"w": 0.081996203710885, "df": 11, "n": 50, "alpha": 0.01}, 0.012730735872813885], ["ttestIndependent", {"d": 0.14800885516193785, "n": 69, "alpha": 0.05, "tails": 1}, 0.2177485310769914], ["ttestOneSample", {"d": 0.14800885516193785, "n": 69, "alpha": 0.05, "tails": 1}, 0.33445962236467025], ["anovaBetween", {"f": 0.602254011175221, "k": 5, "n": 172, "alpha": 0.05}, 1.0], ["anovaRepeated", {"f": 0.602254011175221, "m": 5, "rho": 0.5549828889655786, "eps": 0.2848042863233659, "n": 110, "alpha": 0.05}, 1.0], ["regression", {"f2": 0.5395218693393662, "p": 4, "n": 249, "alpha": 0.05}, 1.0], ["chisquare", {"w": 0.44991778094318724, "df": 2, "n": 312, "alpha": 0.05}, 0.9999999897358746], ["ttestIndependent", {"d": 0.3845487428588032, "n": 375, "alpha": 0.001, "tails": 2}, 0.9747701418336759], ["anovaBetween", {"f": 0.46008585587704015, "k": 5, "n": 83, "alpha": 0.001}, 0.9999999017477045], ["anovaRepeated", {"f": 0.46008585587704015, "m": 6, "rho": 0.8437071301782577, "eps": 0.7890906198764751, "n": 144, "alpha": 0.001}, 1.0], ["regression", {"f2": 0.054450370286585954, "p": 13, "n": 113, "alpha": 0.001}, 0.021027197071281055], ["chisquare", {"w": 0.580553830024759, "df": 9, "n": 486, "alpha": 0.001}, 0.9999999999999997], ["ttestIndependent", {"d": 1.5606252161706837, "n": 48, "alpha": 0.01, "tails": 1}, 0.9999999038886902], ["ttestOneSample", {"d": 1.5606252161706837, "n": 48, "alpha": 0.01, "tails": 1}, 0.9999999999999998], ["anovaBetween", {"f": 0.39496525024528173, "k": 3, "n": 89, "alpha": 0.01}, 0.9997439606040077], ["anovaRepeated", {"f": 0.39496525024528173, "m": 5, "rho": 0.5529836069912952, "eps": 0.9921526180250431, "n": 99, "alpha": 0.01}, 1.0], ["regression", {"f2": 0.24150857730603337, "p": 10, "n": 196, "alpha": 0.01}, 0.9959319105145228], ["chisquare", {"w": 0.40004846556369816, "df": 8, "n": 300, "alpha": 0.01}, 0.9989448885573101], ["ttestIndependent", {"d": 1.0121418845335963, "n": 148, "alpha": 0.01, "tails": 2}, 0.9999999994042789], ["anovaBetween", {"f": 0.23157525668691303, "k": 7, "n": 58, "alpha": 0.01}, 0.8635533570024542], ["anovaRepeated", {"f": 0.23157525668691303, "m": 7, "rho": 0.39620215897414, "eps": 0.4110510935937185, "n": 33, "alpha": 0.01}, 0.44439582254342275], ["regression", {"f2": 0.5102575510710425, "p": 11, "n": 253, "alpha": 0.01}, 0.999999999993057], ["chisquare", {"w": 0.307907503654919, "df": 10, "n": 311, "alpha": 0.01}, 0.9328105506514003], ["ttestIndependent", {"d": 0.7503657578516636, "n": 77, "alpha": 0.001, "tails": 2}, 0.9001123589789554], ["anovaBetween", {"f": 0.3826689640966982, "k": 5, "n": 143, "alpha": 0.001}, 0.9999999994336856], ["anovaRepeated", {"f": 0.3826689640966982, "m": 5, "rho": 0.8637937860346794, "eps": 0.3539677655358268, "n": 5, "alpha": 0.001}, 0.053772857865886405], ["regression", {"f2": 0.40278277440370996, "p": 14, "n": 87, "alpha": 0.001}, 0.6559439267800976], ["chisquare", {"w": 0.5263413580557865, "df": 9, "n": 191, "alpha": 0.001}, 0.9958597487000417], ["ttestIndependent", {"d": 1.4306929188760267, "n": 132, "alpha": 0.1, "tails": 2}, 1.0], ["ttestOneSample", {"d": 1.4306929188760267, "n": 132, "alpha": 0.1, "tails": 2}, 1.0], ["anovaBetween", {"f": 0.4314929264574308, "k": 3, "n": 55, "alpha": 0.1}, 0.9997670219618934], ["anovaRepeated", {"f": 0.4314929264574308, "m": 3, "rho": 0.1810118627901968, "eps": 0.5305797080163099, "n": 137, "alpha": 0.1}, 0.9999999510114825], ["regression", {"f2": 0.48727831306714753, "p": 14, "n": 240, "alpha": 0.1}, 0.9999999999971699], ["chisquare", {"w": 0.549248645093601, "df": 3, "n": 164, "alpha": 0.1}, 0.9999990527893573], ["ttestIndependent", {"d": 0.21356674995030867, "n": 112, "alpha": 0.001, "tails": 2}, 0.04347410108194885], ["ttestOneSample", {"d": 0.21356674995030867, "n": 112, "alpha": 0.001, "tails": 2}, 0.13894567016128231], ["anovaBetween", {"f": 0.48214891259526593, "k": 5, "n": 35, "alpha": 0.001}, 0.9860715268440569], ["anovaRepeated", {"f": 0.48214891259526593, "m": 5, "rho": 0.4022858398037665, "eps": 0.41886873924158874, "n": 163, "alpha": 0.001}, 0.9999999999999981], ["regression", {"f2": 0.28383688133085744, "p": 11, "n": 45, "alpha": 0.001}, 0.06955994859977788], ["chisquare", {"w": 0.32313506924286256, "df": 9, "n": 126, "alpha": 0.001}, 0.22943916285119412], ["ttestIndependent", {"d": 1.2643846507800784, "n": 218, "alpha": 0.001, "tails": 1}, 1.0], ["ttestOneSample", {"d": 1.2643846507800784, "n": 218, "alpha": 0.001, "tails": 1}, 1.0], ["anovaBetween", {"f": 0.7158160584020352, "k": 3, "n": 184, "alpha": 0.001}, 1.0], ["anovaRepeated", {"f": 0.7158160584020352, "m": 2, "rho": 0.6946563485436696, "eps": 1.0, "n": 15, "alpha": 0.001}, 0.9908445487805331], ["regression", {"f2": 0.23389436132139627, "p": 9, "n": 212, "alpha": 0.001}, 0.9858200723296563], ["chisquare", {"w": 0.2915587664095096, "df": 5, "n": 246, "alpha": 0.001}, 0.6866933171810637], ["ttestIndependent", {"d": 1.4042423253675314, "n": 6, "alpha": 0.01, "tails": 2}, 0.29647864824323655], ["ttestOneSample", {"d": 1.4042423253675314, "n": 6, "alpha": 0.01, "tails": 2}, 0.4123521198189562], ["anovaBetween", {"f": 0.5586916275293933, "k": 5, "n": 192, "alpha": 0.01}, 1.0], ["anovaRepeated", {"f": 0.5586916275293933, "m": 4, "rho": 0.6096063398525193, "eps": 0.5635915504661313, "n": 124, "alpha": 0.01}, 1.0], ["regression", {"f2": 0.2811244505749611, "p": 9, "n": 120, "alpha": 0.01}, 0.9525238522581898], ["chisquare", {"w": 0.06315363938231498, "df": 7, "n": 35, "alpha": 0.01}, 0.011450706618349618], ["ttestIndependent", {"d": 0.8023344422986328, "n": 90, "alpha": 0.01, "tails": 2}, 0.9970735906860505], ["ttestOneSample", {"d": 0.8023344422986328, "n": 90, "alpha": 0.01, "tails": 2}, 0.9999994975130695], ["anovaBetween", {"f": 0.5426758282691825, "k": 3, "n": 17, "alpha": 0.01}, 0.7903108495550281], ["anovaRepeated", {"f": 0.5426758282691825, "m": 6, "rho": 0.31913747924168273, "eps": 0.2840542295948776, "n": 179, "alpha": 0.01}, 1.0], ["regression", {"f2": 0.08495150460840661, "p": 5, "n": 188, "alpha": 0.01}, 0.7084463715628113], ["chisquare", {"w": 0.7187159923476134, "df": 4, "n": 65, "alpha": 0.01}, 0.9933806622727279], ["ttestIndependent", {"d": 1.0145865899553534, "n": 45, "alpha": 0.001, "tails": 1}, 0.9441791361681776], ["ttestOneSample", {"d": 1.0145865899553534, "n": 45, "alpha": 0.001, "tails": 1}, 0.9995722208220633], ["anovaBetween", {"f": 0.2890606915355721, "k": 2, "n": 193, "alpha": 0.001}, 0.9905746187844761], ["anovaRepeated", {"f": 0.2890606915355721, "m": 3, "rho": 0.6419703675709943, "eps": 0.9931366941121897, "n": 99, "alpha": 0.001}, 0.9999969726503218], ["regression", {"f2": 0.4765244931809577, "p": 6, "n": 201, "alpha": 0.001}, 0.9999998558593324], ["chisquare", {"w": 0.48493531521425143, "df": 2, "n": 188, "alpha": 0.001}, 0.9987856034367948], ["ttestIndependent", {"d": 1.6523350991637982, "n": 117, "alpha": 0.01, "tails": 1}, 1.0], ["ttestOneSample", {"d": 1.6523350991637982, "n": 117, "alpha": 0.01, "tails": 1}, 1.0], ["anovaBetween", {"f": 0.15049770044540983, "k": 4, "n": 150, "alpha": 0.01}, 0.7221074429821501], ["anovaRepeated", {"f": 0.15049770044540983, "m": 7, "rho": 0.7375543933797652, "eps": 0.9936930096024731, "n": 61, "alpha": 0.01}, 0.9915978389120883], ["regression", {"f2": 0.5243022799508504, "p": 3, "n": 185, "alpha": 0.01}, 0.9999999999577501], ["chisquare", {"w": 0.7881661433679507, "df": 9, "n": 371, "alpha": 0.01}, 1.0], ["ttestIndependent", {"d": 0.4814162232596194, "n": 263, "alpha": 0.1, "tails": 2}, 0.9999452622362955], ["ttestOneSample", {"d": 0.4814162232596194, "n": 263, "alpha": 0.1, "tails": 2}, 0.9999999995928377], ["anovaBetween", {"f": 0.5176659968841174, "k": 4, "n": 10, "alpha": 0.1}, 0.8411585884337265], ["anovaRepeated", {"f": 0.5176659968841174, "m": 7, "rho": 0.271662419772621, "eps": 0.4960075539776626, "n": 163, "alpha": 0.1}, 1.0], ["regression", {"f2": 0.42106891721622364, "p": 1, "n": 126, "alpha": 0.1}, 0.9999999892044354], ["chisquare", {"w": 0.648298902204967, "df": 5, "n": 60, "alpha": 0.1}, 0.9937186073143353], ["ttestIndependent", {"d": 1.3625306182395511, "n": 264, "alpha": 0.001, "tails": 1}, 1.0], ["ttestOneSample", {"d": 1.3625306182395511, "n": 264, "alpha": 0.001, "tails": 1}, 1.0], ["anovaBetween", {"f": 0.19145431185002687, "k": 3, "n": 94, "alpha": 0.001}, 0.346792296673155], ["anovaRepeated", {"f": 0.19145431185002687, "m": 3, "rho": 0.6705386175563214, "eps": 0.5945928049941881, "n": 82, "alpha": 0.001}, 0.7102471276817283], ["regression", {"f2": 0.28304163742533983, "p": 9, "n": 37, "alpha": 0.001}, 0.04986420389262355], ["chisquare", {"w": 0.22589102459001387, "df": 2, "n": 401, "alpha": 0.001}, 0.8237011730838693], ["ttestIndependent", {"d": 1.8932967611753468, "n": 323, "alpha": 0.05, "tails": 2}, 1.0], ["anovaBetween", {"f": 0.5355828756877976, "k": 7, "n": 109, "alpha": 0.05}, 1.0], ["anovaRepeated", {"f": 0.5355828756877976, "m": 3, "rho": 0.7407058342881602, "eps": 0.8640471861964252, "n": 38, "alpha": 0.05}, 0.9999999999999993], ["regression", {"f2": 0.4214858987746409, "p": 11, "n": 183, "alpha": 0.05}, 0.9999995257845085], ["chisquare", {"w": 0.27338257902048785, "df": 10, "n": 332, "alpha": 0.05}, 0.9538708175396363], ["ttestIndependent", {"d": 0.7087954460985795, "n": 208, "alpha": 0.05, "tails": 1}, 0.9999999873804202], ["ttestOneSample", {"d": 0.7087954460985795, "n": 208, "alpha": 0.05, "tails": 1}, 1.0], ["anovaBetween", {"f": 0.16660096354924553, "k": 3, "n": 67, "alpha": 0.05}, 0.5445311088671008], ["anovaRepeated", {"f": 0.16660096354924553, "m": 4, "rho": 0.3318457482883404, "eps": 0.6143442136226722, "n": 100, "alpha": 0.05}, 0.8270780450103397], ["regression", {"f2": 0.4120921232192599, "p": 7, "n": 256, "alpha": 0.05}, 0.9999999999961827], ["chisquare", {"w": 0.5601862195330577, "df": 7, "n": 492, "alpha": 0.05}, 1.0], ["ttestIndependent", {"d": 1.0403960860036046, "n": 201, "alpha": 0.01, "tails": 1}, 0.9999999999999997], ["ttestOneSample", {"d": 1.0403960860036046, "n": 201, "alpha": 0.01, "tails": 1}, 1.0], ["anovaBetween", {"f": 0.3445934279143613, "k": 2, "n": 9, "alpha": 0.01}, 0.1039113655854956], ["anovaRepeated", {"f": 0.3445934279143613, "m": 7, "rho": 0.07732827109547956, "eps": 0.7981023153558984, "n": 146, "alpha": 0.01}, 0.999999999985209], ["regression", {"f2": 0.3102782488351257, "p": 13, "n": 221, "alpha": 0.01}, 0.9998788847787968], ["chisquare", {"w": 0.38078423309783543, "df": 9, "n": 288, "alpha": 0.01}, 0.9944318679130953], ["ttestIndependent", {"d": 0.42974940781960463, "n": 203, "alpha": 0.01, "tails": 1}, 0.9766344578167755], ["ttestOneSample", {"d": 0.42974940781960463, "n": 203, "alpha": 0.01, "tails": 1}, 0.9999134427353222], ["anovaBetween", {"f": 0.2790321505549542, "k": 4, "n": 63, "alpha": 0.01}, 0.8985970131402642], ["anovaRepeated", {"f": 0.2790321505549542, "m": 3, "rho": 0.30164678540285167, "eps": 0.6144343073707175, "n": 197, "alpha": 0.01}, 0.9998641802717746], ["regression", {"f2": 0.09176357377124367, "p": 13, "n": 282, "alpha": 0.01}, 0.8093828676535537], ["chisquare", {"w": 0.7743509399155731, "df": 10, "n": 427, "alpha": 0.01}, 1.0], ["ttestIndependent", {"d": 0.8842254296519539, "n": 330, "alpha": 0.05, "tails": 2}, 1.0], ["ttestOneSample", {"d": 0.8842254296519539, "n": 330, "alpha": 0.05, "tails": 2}, 1.0], ["anovaBetween", {"f": 0.12965235786599427, "k": 3, "n": 155, "alpha": 0.05}, 0.703848897118534], ["anovaRepeated", {"f": 0.12965235786599427, "m": 2, "rho": 0.3142277236916969, "eps": 1.0, "n": 31, "alpha": 0.05}, 0.2225173328523438], ["regression", {"f2": 0.32637417140314207, "p": 13, "n": 195, "alpha": 0.05}, 0.9999678881634682], ["chisquare", {"w": 0.5906661185597402, "df": 11, "n": 230, "alpha": 0.05}, 0.9999999436424086], ["ttestIndependent", {"d": 0.36077252197596194, "n": 222, "alpha": 0.001, "tails": 2}, 0.6869298364272868], ["ttestOneSample", {"d": 0.36077252197596194, "n": 222, "alpha": 0.001, "tails": 2}, 0.9782438010301158], ["anovaBetween", {"f": 0.7578403763563475, "k": 6, "n": 10, "alpha": 0.001}, 0.8874435373184121], ["anovaRepeated", {"f": 0.7578403763563475, "m": 7, "rho": 0.17062740459281756, "eps": 0.2514930401308635, "n": 70, "alpha": 0.001}, 0.9999999774722064], ["regression", {"f2": 0.2820779316648363, "p": 11, "n": 200, "alpha": 0.001}, 0.991892456986327], ["chisquare", {"w": 0.058756951861130294, "df": 1, "n": 359, "alpha": 0.001}, 0.014736598228404911], ["ttestIndependent", {"d": 1.5720880813013935, "n": 272, "alpha": 0.05, "tails": 1}, 1.0], ["ttestOneSample", {"d": 1.5720880813013935, "n": 272, "alpha": 0.05, "tails": 1}, 1.0], ["anovaBetween", {"f": 0.4516857588193684, "k": 4, "n": 4, "alpha": 0.05}, 0.22421032700200177], ["anovaRepeated", {"f": 0.4516857588193684, "m": 4, "rho": 0.6083837200698133, "eps": 0.9933634487454082, "n": 123, "alpha": 0.05}, 1.0], ["regression", {"f2": 0.0507700962553761, "p": 12, "n": 138, "alpha": 0.05}, 0.3205942283724891], ["chisquare", {"w": 0.2257157179094213, "df": 6, "n": 107, "alpha": 0.05}, 0.36632726476930255], ["ttestIndependent", {"d": 0.533822938327342, "n": 80, "alpha": 0.001, "tails": 1}, 0.5928792083011891], ["ttestOneSample", {"d": 0.533822938327342, "n": 80, "alpha": 0.001, "tails": 1}, 0.9380995422109714], ["anovaBetween", {"f": 0.6086485230929686, "k": 4, "n": 192, "alpha": 0.001}, 1.0], ["anovaRepeated", {"f": 0.6086485230929686, "m": 6, "rho": 0.6289401152288365, "eps": 0.4525233004685582, "n": 171, "alpha": 0.001}, 1.0], ["regression", {"f2": 0.2700020814370641, "p": 13, "n": 126, "alpha": 0.001}, 0.7264619917423466], ["chisquare", {"w": 0.27005556007624576, "df": 2, "n": 213, "alpha": 0.001}, 0.6392969661802872], ["ttestIndependent", {"d": 0.19762168191233154, "n": 396, "alpha": 0.001, "tails": 2}, 0.3017878041043074], ["ttestOneSample", {"d": 0.19762168191233154, "n": 396, "alpha": 0.001, "tails": 2}, 0.7307676572363961], ["anovaBetween", {"f": 0.40926951770931913, "k": 3, "n": 108, "alpha": 0.001}, 0.9998764472536086], ["anovaRepeated", {"f": 0.40926951770931913, "m": 6, "rho": 0.5813355746629555, "eps": 0.7799884545262892, "n": 171, "alpha": 0.001}, 1.0], ["regression", {"f2": 0.1166442059120324, "p": 2, "n": 102, "alpha": 0.001}, 0.4041400079394553], ["chisquare", {"w": 0.2612657789454892, "df": 4, "n": 444, "alpha": 0.001}, 0.9354783647129901], ["anovaBetween", {"f": 0.27319578650021326, "k": 7, "n": 9, "alpha": 0.1}, 0.4103921540318757], ["anovaRepeated", {"f": 0.27319578650021326, "m": 3, "rho": 0.8319060690980101, "eps": 0.7974561052813196, "n": 161, "alpha": 0.1}, 1.0], ["regression", {"f2": 0.21951981378026192, "p": 6, "n": 109, "alpha": 0.1}, 0.9838909622787387], ["chisquare", {"w": 0.5250794738609667, "df": 4, "n": 432, "alpha": 0.1}, 1.0], ["ttestIndependent", {"d": 0.4218612736517763, "n": 353, "alpha": 0.01, "tails": 1}, 0.9994573520194343], ["ttestOneSample", {"d": 0.4218612736517763, "n": 353, "alpha": 0.01, "tails": 1}, 0.9999999871935493], ["anovaBetween", {"f": 0.15310313559759853, "k": 2, "n": 124, "alpha": 0.01}, 0.42818060087498006], ["anovaRepeated", {"f": 0.15310313559759853, "m": 7, "rho": 0.5621262033379855, "eps": 0.9921977463024866, "n": 189, "alpha": 0.01}, 0.9999985557479655], ["regression", {"f2": 0.22594964162466044, "p": 1, "n": 42, "alpha": 0.01}, 0.6467743949677134], ["chisquare", {"w": 0.545904773568441, "df": 9, "n": 260, "alpha": 0.01}, 0.99999906077343], ["ttestIndependent", {"d": 1.2933835928626631, "n": 162, "alpha": 0.001, "tails": 2}, 0.9999999999999999], ["anovaBetween", {"f": 0.3887684193167578, "k": 3, "n": 138, "alpha": 0.001}, 0.9999876566373918], ["anovaRepeated", {"f": 0.3887684193167578, "m": 2, "rho": 0.8693345584855673, "eps": 1.0, "n": 40, "alpha": 0.001}, 0.9999999902353623], ["regression", {"f2": 0.3255481311963677, "p": 3, "n": 216, "alpha": 0.001}, 0.999993545007982], ["chisquare", {"w": 0.11051986966079479, "df": 11, "n": 122, "alpha": 0.001}, 0.003548114098754589], ["ttestIndependent", {"d": 0.42201638078127574, "n": 280, "alpha": 0.05, "tails": 1}, 0.9995847844448482], ["ttestOneSample", {"d": 0.42201638078127574, "n": 280, "alpha": 0.05, "tails": 1}, 0.9999999666074111], ["anovaBetween", {"f": 0.36114533878201627, "k": 3, "n": 103, "alpha": 0.05}, 0.9999674369540325], ["anovaRepeated", {"f": 0.36114533878201627, "m": 3, "rho": 0.32629785386474924, "eps": 0.9084435844138721, "n": 75, "alpha": 0.05}, 0.9999616621520591], ["regression", {"f2": 0.07100332166647032, "p": 1, "n": 189, "alpha": 0.05}, 0.9539516307879057], ["chisquare", {"w": 0.45047382142141484, "df": 9, "n": 241, "alpha": 0.05}, 0.9998544463342525], ["ttestIndependent", {"d": 1.1075243676002677, "n": 109, "alpha": 0.01, "tails": 2}, 0.9999999846067473], ["anovaBetween", {"f": 0.6937705341261395, "k": 7, "n": 46, "alpha": 0.01}, 1.0], ["anovaRepeated", {"f": 0.6937705341261395, "m": 4, "rho": 0.2896657946944649, "eps": 0.3496664928355102, "n": 165, "alpha": 0.01}, 1.0], ["regression", {"f2": 0.1862163593289383, "p": 2, "n": 266, "alpha": 0.01}, 0.9999741419455941], ["chisquare", {"w": 0.5426567082850496, "df": 3, "n": 429, "alpha": 0.01}, 0.9999999999999997], ["ttestIndependent", {"d": 1.7318770062337956, "n": 322, "alpha": 0.1, "tails": 2}, 1.0], ["ttestOneSample", {"d": 1.7318770062337956, "n": 322, "alpha": 0.1, "tails": 2}, 1.0], ["anovaBetween", {"f": 0.6817196522301019, "k": 4, "n": 9, "alpha": 0.1}, 0.957017169636049], ["anovaRepeated", {"f": 0.6817196522301019, "m": 4, "rho": 0.23743595102392284, "eps": 0.6539776833750535, "n": 118, "alpha": 0.1}, 1.0], ["regression", {"f2": 0.46261662400698933, "p": 5, "n": 223, "alpha": 0.1}, 0.9999999999999031], ["chisquare", {"w": 0.15587548224479242, "df": 10, "n": 273, "alpha": 0.1}, 0.48730223189388666], ["ttestIndependent", {"d": 0.9534084255344178, "n": 155, "alpha": 0.001, "tails": 2}, 0.9999997526342851], ["anovaBetween", {"f": 0.7562690746903473, "k": 5, "n": 191, "alpha": 0.001}, 1.0], ["anovaRepeated", {"f": 0.7562690746903473, "m": 3, "rho": 0.6567798891554982, "eps": 0.8386135782401554, "n": 193, "alpha": 0.001}, 1.0], ["regression", {"f2": 0.22986622189235337, "p": 13, "n": 92, "alpha": 0.001}, 0.29983416549886893], ["chisquare", {"w": 0.05201247994556717, "df": 5, "n": 417, "alpha": 0.001}, 0.004295390313902455], ["ttestIndependent", {"d": 0.2045981202712424, "n": 159, "alpha": 0.01, "tails": 1}, 0.30506053475869677], ["ttestOneSample", {"d": 0.2045981202712424, "n": 159, "alpha": 0.01, "tails": 1}, 0.5915092033214955], ["anovaBetween", {"f": 0.29237748994184976, "k": 3, "n": 119, "alpha": 0.01}, 0.9949956441792772], ["anovaRepeated", {"f": 0.29237748994184976, "m": 6, "rho": 0.0051360065608197615, "eps": 0.3840108030059868, "n": 21, "alpha": 0.01}, 0.18776470409950455], ["regression", {"f2": 0.5143769104643838, "p": 13, "n": 33, "alpha": 0.01}, 0.23316030199555418], ["chisquare", {"w": 0.4692124204213101, "df": 7, "n": 263, "alpha": 0.01}, 0.9999364900421563], ["ttestIndependent", {"d": 1.5334068922493598, "n": 350, "alpha": 0.001, "tails": 1}, 1.0], ["ttestOneSample", {"d": 1.5334068922493598, "n": 350, "alpha": 0.001, "tails": 1}, 1.0], ["anovaBetween", {"f": 0.17076372417812158, "k": 5, "n": 104, "alpha": 0.001}, 0.47355198369758544], ["anovaRepeated", {"f": 0.17076372417812158, "m": 5, "rho": 0.34136417170199695, "eps": 0.4983434684272743, "n": 46, "alpha": 0.001}, 0.08529254527991714], ["regression", {"f2": 0.24976205565625162, "p": 9, "n": 28, "alpha": 0.001}, 0.015214456250467264], ["chisquare", {"w": 0.38653795654782935, "df": 2, "n": 147, "alpha": 0.001}, 0.8622196397220767], ["ttestIndependent", {"d": 0.6981365217399191, "n": 293, "alpha": 0.01, "tails": 1}, 0.9999999994829092], ["ttestOneSample", {"d": 0.6981365217399191, "n": 293, "alpha": 0.01, "tails": 1}, 1.0], ["anovaBetween", {"f": 0.5142732297341701, "k": 4, "n": 148, "alpha": 0.01}, 1.0], ["anovaRepeated", {"f": 0.5142732297341701, "m": 4, "rho": 0.17783049367181056, "eps": 0.8635064374569883, "n": 158, "alpha": 0.01}, 1.0], ["regression", {"f2": 0.2804352087635663, "p": 8, "n": 73, "alpha": 0.01}, 0.6991908278507278], ["chisquare", {"w": 0.6141034654775304, "df": 8, "n": 223, "alpha": 0.01}, 0.9999999134319425], ["anovaBetween", {"f": 0.16784515230905234, "k": 6, "n": 145, "alpha": 0.1}, 0.9921651450120323], ["anovaRepeated", {"f": 0.16784515230905234, "m": 5, "rho": 0.22901203448922428, "eps": 0.4433768139975297, "n": 141, "alpha": 0.1}, 0.9284285295467121], ["regression", {"f2": 0.24417632551008026, "p": 9, "n": 45, "alpha": 0.1}, 0.6397482686804565], ["chisquare", {"w": 0.06490826038643839, "df": 4, "n": 330, "alpha": 0.1}, 0.21590538958731909], ["ttestIndependent", {"d": 1.5623216171387408, "n": 135, "alpha": 0.01, "tails": 2}, 1.0], ["anovaBetween", {"f": 0.5308149655734739, "k": 2, "n": 27, "alpha": 0.01}, 0.8847951471421178], ["anovaRepeated", {"f": 0.5308149655734739, "m": 7, "rho": 0.03237267581770834, "eps": 0.327807271579808, "n": 198, "alpha": 0.01}, 1.0], ["regression", {"f2": 0.2825709012650334, "p": 4, "n": 109, "alpha": 0.01}, 0.9807918528191518], ["chisquare", {"w": 0.45415391990587767, "df": 2, "n": 491, "alpha": 0.01}, 0.9999999999994379], ["ttestIndependent", {"d": 1.086082883481403, "n": 263, "alpha": 0.01, "tails": 1}, 1.0], ["ttestOneSample", {"d": 1.086082883481403, "n": 263, "alpha": 0.01, "tails": 1}, 1.0], ["anovaBetween", {"f": 0.23475578704335748, "k": 7, "n": 138, "alpha": 0.01}, 0.9998523407483676], ["anovaRepeated", {"f": 0.23475578704335748, "m": 5, "rho": 0.6611728012622107, "eps": 0.7914756347984437, "n": 142, "alpha": 0.01}, 0.9999999998120563], ["regression", {"f2": 0.5682286975363384, "p": 7, "n": 28, "alpha": 0.01}, 0.395099237571262], ["chisquare", {"w": 0.4826478879613855, "df": 9, "n": 139, "alpha": 0.01}, 0.9653749419425941], ["ttestIndependent", {"d": 1.059323029332496, "n": 111, "alpha": 0.01, "tails": 1}, 0.9999999827014162], ["ttestOneSample", {"d": 1.059323029332496, "n": 111, "alpha": 0.01, "tails": 1}, 1.0], ["anovaBetween", {"f": 0.2359688535403719, "k": 5, "n": 40, "alpha": 0.01}, 0.5305200687887879], ["anovaRepeated", {"f": 0.2359688535403719, "m": 3, "rho": 0.327229136783839, "eps": 0.8904624101033929, "n": 140, "alpha": 0.01}, 0.9961094349296924], ["regression", {"f2": 0.03279247283452519, "p": 7, "n": 127, "alpha": 0.01}, 0.09272739473844703], ["chisquare", {"w": 0.2010219516867866, "df": 5, "n": 371, "alpha": 0.01}, 0.694656976288715], ["ttestOneSample", {"d": 0.6227549341201725, "n": 390, "alpha": 0.001, "tails": 2}, 1.0], ["anovaBetween", {"f": 0.31864982646699563, "k": 3, "n": 108, "alpha": 0.001}, 0.9805846351249509], ["anovaRepeated", {"f": 0.31864982646699563, "m": 4, "rho": 0.8107955548207489, "eps": 0.957104947613902, "n": 14, "alpha": 0.001}, 0.8466676990762477], ["regression", {"f2": 0.2566182044940679, "p": 12, "n": 67, "alpha": 0.001}, 0.17401919036440364], ["chisquare", {"w": 0.3302305602279611, "df": 9, "n": 87, "alpha": 0.001}, 0.11169990954989827], ["ttestOneSample", {"d": 1.5748923192471551, "n": 165, "alpha": 0.1, "tails": 2}, 1.0], ["anovaBetween", {"f": 0.556438966846827, "k": 6, "n": 26, "alpha": 0.1}, 0.9999885910782373], ["anovaRepeated", {"f": 0.556438966846827, "m": 2, "rho": 0.20663767182962844, "eps": 1.0, "n": 187, "alpha": 0.1}, 1.0], ["regression", {"f2": 0.237989939920925, "p": 10, "n": 213, "alpha": 0.1}, 0.9999360994248897], ["chisquare", {"w": 0.6805393572940998, "df": 5, "n": 33, "alpha": 0.1}, 0.9275505341709612], ["ttestIndependent", {"d": 0.6153735586682234, "n": 109, "alpha": 0.001, "tails": 2}, 0.8840279604967677], ["ttestOneSample", {"d": 0.6153735586682234, "n": 109, "alpha": 0.001, "tails": 2}, 0.9985161719809551], ["anovaBetween", {"f": 0.2206520824671942, "k": 7, "n": 198, "alpha": 0.001}, 0.9999387465325223], ["anovaRepeated", {"f": 0.2206520824671942, "m": 5, "rho": 0.3748177857231928, "eps": 0.7371466478861668, "n": 13, "alpha": 0.001}, 0.027157808067347133], ["regression", {"f2": 0.5054199435431732, "p": 3, "n": 50, "alpha": 0.001}, 0.786474478407462], ["chisquare", {"w": 0.19734222402280138, "df": 9, "n": 353, "alpha": 0.001}, 0.25162718046818916], ["ttestIndependent", {"d": 1.769364072541668, "n": 230, "alpha": 0.1, "tails": 1}, 1.0], ["ttestOneSample", {"d": 1.769364072541668, "n": 230, "alpha": 0.1, "tails": 1}, 1.0], ["anovaBetween", {"f": 0.5985191655462764, "k": 3, "n": 16, "alpha": 0.1}, 0.9805264850121512], ["anovaRepeated", {"f": 0.5985191655462764, "m": 7, "rho": 0.2294517726619363, "eps": 0.24402171264946318, "n": 70, "alpha": 0.1}, 0.9999999847604985], ["regression", {"f2": 0.30442240336465787, "p": 9, "n": 192, "alpha": 0.1}, 0.999994586858143], ["chisquare", {"w": 0.6360008010494832, "df": 6, "n": 360, "alpha": 0.1}, 1.0], ["ttestIndependent", {"d": 1.0001652970800046, "n": 200, "alpha": 0.01, "tails": 1}, 0.9999999999999892], ["ttestOneSample", {"d": 1.0001652970800046, "n": 200, "alpha": 0.01, "tails": 1}, 1.0], ["anovaBetween", {"f": 0.3542959760730673, "k": 2, "n": 92, "alpha": 0.01}, 0.9855942850737569], ["anovaRepeated", {"f": 0.3542959760730673, "m": 6, "rho": 0.2657794746139594, "eps": 0.4119132529769218, "n": 35, "alpha": 0.01}, 0.7939451282023106], ["regression", {"f2": 0.4718665952616678, "p": 14, "n": 86, "alpha": 0.01}, 0.9387937815965101], ["chisquare", {"w": 0.13552839411172535, "df": 6, "n": 106, "alpha": 0.01}, 0.04392407665688534], ["correlation", {"r": 0.31566024265644155, "n": 116, "alpha": 0.05, "tails": 2}, 0.9368499093499524], ["correlation", {"r": 0.4767180756024178, "n": 153, "alpha": 0.01, "tails": 2}, 0.9999182648435774], ["correlation", {"r": 0.876388784949415, "n": 184, "alpha": 0.1, "tails": 2}, 0.9999999999999937], ["correlation", {"r": 0.4338914836504476, "n": 175, "alpha": 0.1, "tails": 2}, 0.9999953270625728], ["correlation", {"r": 0.2530936442243568, "n": 256, "alpha": 0.05, "tails": 1}, 0.9933565471401182], ["correlation", {"r": 0.22420520040946967, "n": 33, "alpha": 0.1, "tails": 1}, 0.4970313508501856], ["correlation", {"r": 0.5511280582068784, "n": 53, "alpha": 0.1, "tails": 2}, 0.9971302440289892], ["correlation", {"r": 0.3980366980845649, "n": 375, "alpha": 0.01, "tails": 1}, 0.9999999960416643], ["correlation", {"r": 0.12737239274833487, "n": 365, "alpha": 0.1, "tails": 2}, 0.7869209005706603], ["correlation", {"r": 0.3849397349692721, "n": 46, "alpha": 0.1, "tails": 2}, 0.8534269205568763], ["correlation", {"r": 0.8532449084346094, "n": 82, "alpha": 0.1, "tails": 2}, 1.000000000000092], ["correlation", {"r": 0.24830566334055876, "n": 332, "alpha": 0.1, "tails": 2}, 0.9984515440935358], ["correlation", {"r": 0.4340381140340001, "n": 121, "alpha": 0.01, "tails": 1}, 0.9968516097176279], ["correlation", {"r": 0.056959326777179076, "n": 384, "alpha": 0.01, "tails": 1}, 0.1124664054999492], ["correlation", {"r": 0.2227984564189357, "n": 220, "alpha": 0.01, "tails": 1}, 0.8456342475533164], ["correlation", {"r": 0.11464233425496204, "n": 202, "alpha": 0.01, "tails": 2}, 0.17052365587486057], ["correlation", {"r": 0.6344837342005021, "n": 70, "alpha": 0.01, "tails": 2}, 0.9998039915459638], ["correlation", {"r": 0.727328990839715, "n": 337, "alpha": 0.05, "tails": 1}, 0.9999999999998017], ["correlation", {"r": 0.770143942681455, "n": 371, "alpha": 0.1, "tails": 1}, 1.0000000000001603], ["correlation", {"r": 0.3490155454140902, "n": 250, "alpha": 0.1, "tails": 1}, 0.9999953238895258], ["correlation", {"r": 0.8514364853671779, "n": 334, "alpha": 0.05, "tails": 2}, 1.0000000000001983], ["correlation", {"r": 0.7876385969857551, "n": 39, "alpha": 0.05, "tails": 2}, 0.9999934448337531], ["correlation", {"r": 0.24719815061140255, "n": 280, "alpha": 0.01, "tails": 2}, 0.948475599416886], ["correlation", {"r": 0.8313101204574319, "n": 127, "alpha": 0.05, "tails": 2}, 1.00000000000009], ["correlation", {"r": 0.21681931037479862, "n": 262, "alpha": 0.01, "tails": 1}, 0.8896890848574678], ["correlation", {"r": 0.8910302377962424, "n": 140, "alpha": 0.01, "tails": 1}, 1.0000000000000102], ["correlation", {"r": 0.43934361160375374, "n": 202, "alpha": 0.01, "tails": 1}, 0.9999918402394561], ["correlation", {"r": 0.30080368509475386, "n": 8, "alpha": 0.1, "tails": 1}, 0.30107573526497267], ["correlation", {"r": 0.13137193548746737, "n": 357, "alpha": 0.01, "tails": 2}, 0.4647449560742315], ["correlation", {"r": 0.17159390958253923, "n": 334, "alpha": 0.1, "tails": 1}, 0.9697041879425939], ["correlation", {"r": 0.522173513430472, "n": 85, "alpha": 0.1, "tails": 2}, 0.9998393840206573], ["correlation", {"r": 0.37653141909401544, "n": 126, "alpha": 0.1, "tails": 1}, 0.9990815030196291], ["correlation", {"r": 0.29811457059868496, "n": 161, "alpha": 0.01, "tails": 1}, 0.939167802121771], ["correlation", {"r": 0.8043105250585231, "n": 362, "alpha": 0.01, "tails": 1}, 1.000000000000082], ["correlation", {"r": 0.6392352682325719, "n": 312, "alpha": 0.1, "tails": 1}, 0.9999999999996346], ["correlation", {"r": 0.3471635810366445, "n": 116, "alpha": 0.05, "tails": 1}, 0.9867789271089403], ["correlation", {"r": 0.34024224151520005, "n": 111, "alpha": 0.05, "tails": 2}, 0.9589142066191148], ["correlation", {"r": 0.30295479016642735, "n": 378, "alpha": 0.05, "tails": 2}, 0.999978618679262], ["correlation", {"r": 0.14696867108317152, "n": 30, "alpha": 0.01, "tails": 2}, 0.03489918986959993], ["correlation", {"r": 0.7618272367360371, "n": 323, "alpha": 0.1, "tails": 2}, 1.0000000000001432]];
+const E = Engine;
+const NAMES = { ttestIndependent:'t test, 2 groups', ttestOneSample:'t test, 1 sample / paired', anovaBetween:'ANOVA, between', anovaRepeated:'ANOVA, repeated', correlation:'Correlation', regression:'Regression', chisquare:'Chi-square' };
+const fmtP = (p) => Object.entries(p).map(([k, v]) => `${k}=${v}`).join(', ');
+let nOk = 0, fails = 0;
+const body = document.querySelector('#cases tbody');
+for (const c of REF.cases) {
+  const r = E.solveN(c.test, c.params, c.target);
+  const below = E.power(c.test, { ...c.params, n: r.n - 1 });
+  const ok = r.n === c.expectedN && Math.abs(r.power - c.expectedPower) <= 1e-3 && r.power >= c.target && below < c.target;
+  if (ok) nOk++; else fails++;
+  body.insertAdjacentHTML('beforeend', `<tr><td>${c.id}</td><td>${NAMES[c.test]}</td><td>${fmtP(c.params)}, target ${c.target}</td><td>${c.expectedN}</td><td>${r.n}</td><td>${r.power.toFixed(4)}</td><td class="${ok ? 'ok' : 'bad'}">${ok ? 'pass' : 'FAIL'}</td></tr>`);
+}
+let nd = 0, worstD = 0;
+for (const c of REF.dist) {
+  let got;
+  if (c.kind === 'nct_cdf') got = E.stats.pnt(c.t, c.df, c.delta);
+  else if (c.kind === 'ncf_sf') got = E.stats.sfNcF(c.x, c.d1, c.d2, c.lambda_);
+  else if (c.kind === 'ncchisq_sf') got = E.stats.sfNcChisq(c.x, c.k, c.lambda_);
+  else if (c.kind === 'qt') got = E.stats.qt(c.p, c.df);
+  else if (c.kind === 'qf') got = E.stats.qf(c.p, c.d1, c.d2);
+  else got = E.stats.qchisq(c.p, c.k);
+  const err = Math.abs(got - c.expected) / (c.kind.startsWith('q') ? Math.max(1, Math.abs(c.expected)) : 1);
+  worstD = Math.max(worstD, err); if (err <= 1e-8) nd++; else fails++;
+}
+let ns = 0, worstS = 0;
+for (const [test, params, exp] of STRESS) { const e = Math.abs(E.power(test, params) - exp); worstS = Math.max(worstS, e); if (e < 1e-7) ns++; else fails++; }
+const ANCH = [
+  ['t test, 2 groups', 'd = 0.5, alpha .05, power .80, two-tailed', 64, 'per group', 'ttestIndependent', { d:0.5, alpha:0.05, tails:2 }, 0.8],
+  ['t test, 1 sample', 'd = 0.5, alpha .05, power .80, two-tailed', 34, 'total', 'ttestOneSample', { d:0.5, alpha:0.05, tails:2 }, 0.8],
+  ['ANOVA, between', 'f = 0.25, 3 groups, alpha .05, power .80', 53, 'per group', 'anovaBetween', { f:0.25, k:3, alpha:0.05 }, 0.8],
+  ['ANOVA, repeated', 'f = 0.25, 4 measurements, rho .5, eps 1, power .95', 36, 'total', 'anovaRepeated', { f:0.25, m:4, rho:0.5, eps:1, alpha:0.05 }, 0.95],
+  ['ANOVA, repeated', 'f = 0.25, 4 measurements, rho .5, eps .75, power .80', 29, 'total', 'anovaRepeated', { f:0.25, m:4, rho:0.5, eps:0.75, alpha:0.05 }, 0.8],
+  ['ANOVA, repeated', 'f = 0.25, 6 measurements, rho .5, eps .6, power .90', 33, 'total', 'anovaRepeated', { f:0.25, m:6, rho:0.5, eps:0.6, alpha:0.05 }, 0.9],
+  ['Correlation (exact)', 'r = 0.3, alpha .05, two-tailed, power .80', 84, 'total', 'correlation', { r:0.3, alpha:0.05, tails:2 }, 0.8],
+  ['Regression', 'f² = 0.15, 5 predictors, alpha .05, power .80', 92, 'total', 'regression', { f2:0.15, p:5, alpha:0.05 }, 0.8],
+  ['Chi-square', 'w = 0.3, df = 2, alpha .05, power .80', 108, 'total', 'chisquare', { w:0.3, df:2, alpha:0.05 }, 0.8],
+];
+const ab = document.querySelector('#anchors tbody');
+for (const a of ANCH) {
+  const r = E.solveN(a[4], a[5], a[6]); const got = a[3] === 'per group' ? r.n : r.total; const ok = got === a[2]; if (!ok) fails++;
+  ab.insertAdjacentHTML('beforeend', `<tr><td>${a[0]}</td><td>${a[1]}</td><td>${a[2]} ${a[3]}</td><td>${got} ${a[3]}</td><td class="${ok ? 'ok' : 'bad'}">${ok ? 'same' : 'DIFFERENT'}</td></tr>`);
+}
+document.getElementById('sum').innerHTML = [
+  [`${nOk} / ${REF.cases.length}`, 'sample-size cases passed'],
+  [`${nd} / ${REF.dist.length}`, 'probability values matched (worst difference ' + worstD.toExponential(1) + ')'],
+  [`${ns} / ${STRESS.length}`, 'random parameter sets matched (worst difference ' + worstS.toExponential(1) + ')'],
+  [fails === 0 ? 'All pass' : fails + ' failed', 'G*Power anchors included'],
+].map(([b, s]) => `<div><b>${b}</b><span>${s}</span></div>`).join('');
+</script></body></html>

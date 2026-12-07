@@ -1,0 +1,7 @@
+{
+  "name": "sample-size-engine",
+  "version": "0.1.0",
+  "type": "module",
+  "description": "Power and sample size calculation engine (no dependencies)",
+  "scripts": { "test": "node test/run-tests.mjs" }
+}
