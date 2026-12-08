@@ -174,9 +174,10 @@ dialog.assist::backdrop{background:rgba(40,16,10,.45)}
 .result::before{content:"";position:absolute;inset:0;background:var(--wash);z-index:-1}
 .kicker{margin:0;color:var(--muted);font-weight:500}
 .hero{display:flex;align-items:baseline;gap:14px;flex-wrap:wrap;margin-top:2px}
+.hero{min-height:clamp(3.8rem,10.5vw,6.9rem)}
 .big{font:800 clamp(3.6rem,10vw,6.6rem)/1.05 var(--display);letter-spacing:-.035em}
 .unit{font:600 1.25rem/1.2 var(--display)}
-.sub{margin:8px 0 18px;color:var(--muted);max-width:56ch}
+.sub{margin:8px 0 18px;min-height:1.5em;color:var(--muted);max-width:56ch}
 .gauge{margin:0 0 22px;max-width:560px}
 .gauge .bar{position:relative;height:12px;border-radius:6px;background:linear-gradient(90deg,#F6D06A 0%,#EFAD2A 30%,#E4572E 60%,#C42B1C 82%,#8E1B12 100%)}
 .gauge .cut{position:absolute;top:0;bottom:0;width:2px;background:var(--surface);transform:translateX(-1px)}
@@ -200,6 +201,8 @@ dialog.assist::backdrop{background:rgba(40,16,10,.45)}
 @keyframes pop{from{transform:rotate(var(--r,0deg)) scale(0);opacity:0}to{transform:rotate(var(--r,0deg)) scale(1);opacity:1}}
 .dotnote{margin:10px 0 0;font-size:.82rem;color:var(--muted);min-height:1.2em}
 .chart-head{display:flex;justify-content:space-between;align-items:baseline;gap:12px;flex-wrap:wrap;margin-bottom:10px}
+.btn:disabled{opacity:.4;cursor:not-allowed}
+.chart .empty{margin:0;padding:48px 8px;text-align:center;color:var(--muted)}
 .chart-head h2{font-size:1.15rem;font-weight:600}
 .chart-head span{color:var(--muted);font-size:.88rem;margin-right:auto;margin-left:14px}
 .chart{position:relative;width:100%}
@@ -222,6 +225,14 @@ details.how summary{cursor:pointer;font-weight:600}
 details.how p{color:var(--muted);max-width:68ch}
 .foot{max-width:1180px;margin:0 auto;padding:0 20px 36px;color:var(--muted);font-size:.85rem}
 </style>
+<dialog class="assist" id="welcome" aria-labelledby="wl-title"><div class="as-in">
+  <div class="as-top"><span class="as-step">Welcome to SEEDS</span><button type="button" class="as-x" id="wl-close" aria-label="Close">×</button></div>
+  <h2 class="as-q" id="wl-title">How do you want to start?</h2>
+  <p class="as-hint">SEEDS finds how many participants a study needs. You can switch at any time.</p>
+  <div class="as-opts">
+    <button type="button" class="as-opt" id="wl-free"><b>Free mode</b><span>I know which test I need. Let me pick it and fill in the form.</span></button>
+    <button type="button" class="as-opt" id="wl-guided"><b>Guided mode</b><span>Not sure? Answer a few short questions and get the right test suggested.</span></button>
+  </div></div></dialog>
 <dialog class="assist" id="assist" aria-labelledby="as-title"><div class="as-in" id="as-in"></div></dialog>
 <p class="foot"><span id="foot"></span> <a href="validation.html">How we check the results</a></p>
 
@@ -720,7 +731,7 @@ const CFG = {
     extras:[
       { key:'m', name:'Number of measurements', def:4, min:2, max:20, step:1, int:true, tip:'How many times each participant is measured (levels of the repeated factor).' },
       { key:'rho', name:'Correlation between measurements', def:0.5, min:0, max:0.99, step:0.05, tip:'Average correlation between the repeated measurements. Higher values make the design more powerful.' },
-      { key:'eps', name:'Sphericity correction (epsilon)', def:1, min:0.05, max:1, step:0.05, tip:'1 means sphericity holds (no correction). The lowest possible value is 1 / (number of measurements − 1).' },
+      { key:'eps', keep:true, name:'Sphericity correction (epsilon)', def:1, min:0.05, max:1, step:0.05, tip:'1 means sphericity holds (no correction). The lowest possible value is 1 / (number of measurements − 1).' },
     ],
     unit:'participants',
     testText:(p, t, a) => `a repeated-measures ANOVA with ${p.m} measurements (average correlation ρ = ${noZero(num2(p.rho))}, ε = ${num2(p.eps)}, ${a})`,
@@ -792,9 +803,9 @@ function describeEffect(v, bench){
 function fieldDefs(cfg){
   const e = cfg.effect, z = cfg.size;
   return [
-    { key:e.key, role:'effect', name:e.name, tip:e.tip, step:e.step, min:e.min, max:e.max, def:e.def, chips:e.bench.map(b => [`${b[0]} ${b[1]}`, b[1]]) },
-    { key:'n', role:'size', name:z.name, tip:z.tip, step:1, min:2, max:100000, def:z.def, int:true },
-    ...cfg.extras.map(x => ({ ...x, role:'extra' })),
+    { key:e.key, role:'effect', name:e.name, tip:e.tip, step:e.step, min:e.min, max:e.max, def:'', ph:e.def, chips:e.bench.map(b => [`${b[0]} ${b[1]}`, b[1]]) },
+    { key:'n', role:'size', name:z.name, tip:z.tip, step:1, min:2, max:100000, def:'', ph:z.def, int:true },
+    ...cfg.extras.map(x => ({ ...x, role:'extra', ph:x.def, def:x.keep ? x.def : '' })),
     { key:'alpha', role:'alpha', name:'Significance level (alpha)', tip:ALPHA_TIP, step:0.01, min:0.001, max:0.2, def:0.05 },
     { key:'power', role:'power', name:'Target power', tip:POWER_TIP, step:0.05, min:0.5, max:0.999, def:0.8, chips:[['0.80',0.8],['0.90',0.9],['0.95',0.95]] },
   ];
@@ -808,7 +819,7 @@ function buildForm(){
     const v = VALS[S.test][f.key] ?? f.def;
     html += `<div class="field" data-role="${f.role}" id="f-${f.key}">
       <label for="in-${f.key}">${esc(f.name)} <span class="tip" tabindex="0" role="note" data-tip="${esc(f.tip)}">?</span></label>
-      <input id="in-${f.key}" type="number" inputmode="decimal" step="${f.step}" value="${v}">
+      <input id="in-${f.key}" type="number" inputmode="decimal" step="${f.step}" value="${v}"${f.ph !== undefined ? ` placeholder="e.g. ${f.ph}"` : ''}>
       ${f.chips ? `<div class="chips">${f.chips.map(c => `<button type="button" data-set="${f.key}" data-val="${c[1]}">${c[0]}</button>`).join('')}</div>` : ''}
       <p class="err" id="err-${f.key}" role="alert"></p></div>`;
     if (f.role === 'power' && cfg.tails) {
@@ -843,16 +854,18 @@ function buildHelpers(cfg){
 
 // ---------------------------------------------------------------- reading and checking inputs
 function readParams(cfg){
-  const defs = fieldDefs(cfg), p = {}, errs = {};
+  const defs = fieldDefs(cfg), p = {}, errs = {}, missing = [];
   const shown = (f) => !(f.role === 'effect' && S.mode === 'effect') && !(f.role === 'size' && S.mode === 'n') && !(f.role === 'power' && S.mode === 'power');
   for (const f of defs) { const v = $('in-' + f.key).value.trim(); p[f.key] = v === '' ? NaN : Number(v.replace(',', '.')); }
   for (const f of defs) {
     const el = $('in-' + f.key), x = p[f.key];
     $('f-' + f.key).hidden = !shown(f);
     let msg = '';
-    if (shown(f)) {
+    const blank = $('in-' + f.key).value.trim() === '';
+    if (shown(f) && blank) missing.push(f.name.replace(/ \(.*\)$/, '').toLowerCase());
+    else if (shown(f)) {
       let lo = f.min, hi = f.max;
-      if (f.key === 'eps') lo = Math.max(lo, 1 / (p.m - 1 || 1));
+      if (f.key === 'eps' && isFinite(p.m)) lo = Math.max(lo, 1 / (p.m - 1));
       if (f.key === 'n') lo = (cfg.effect.key === 'f2') ? p.p + 2 : (cfg.effect.key === 'r' ? 5 : 2);
       if (f.key === 'power') lo = p.alpha;
       if (!isFinite(x) || x < lo - 1e-12 || x > hi + 1e-12 || (f.int && !Number.isInteger(x))) {
@@ -865,7 +878,7 @@ function readParams(cfg){
     }
     errs[f.key] = msg; $('err-' + f.key).textContent = msg; el.setAttribute('aria-invalid', msg ? 'true' : 'false');
   }
-  return { p, ok: Object.values(errs).every(m => !m) };
+  return { p, ok: Object.values(errs).every(m => !m), missing };
 }
 
 // ---------------------------------------------------------------- seeds
@@ -904,11 +917,26 @@ function renderGauge(power){
   g.innerHTML = `<div class="bar">${cuts}<span class="pin" style="left:${pos(power)}%"></span></div><div class="ticks">${ticks}</div><p class="verdict">Power ${pct(power)}: ${cur.name}.</p>`;
 }
 
+// ---------------------------------------------------------------- empty state (nothing entered yet)
+function renderEmpty(missing){
+  $('res-kicker').textContent = 'Your result will appear here';
+  $('res-big').textContent = ''; $('res-unit').textContent = ''; document.querySelector('.hero').style.display = 'none';
+  $('res-sub').textContent = `Still needed: ${missing.join(', ')}.`;
+  $('gauge').innerHTML = ''; $('dots').innerHTML = ''; $('dotnote').textContent = '';
+  $('chart-title').textContent = 'Power curve'; $('chart-sub').textContent = '';
+  $('chart').innerHTML = '<p class="empty">The power curve will be drawn once the fields on the left are filled in.</p>';
+  lastSpec = null;
+  $('report').textContent = 'A sentence for your methods section will appear here.';
+  $('copy-note').textContent = '';
+  $('copy').disabled = true; $('dl-chart').disabled = true;
+}
+
 // ---------------------------------------------------------------- main update
 function update(){
   const cfg = CFG[S.test], T = S.test, EM = Engine.TESTS[T];
-  const { p, ok } = readParams(cfg);
+  const { p, ok, missing } = readParams(cfg);
   const resErr = $('res-err'); resErr.textContent = '';
+  if (missing.length) { renderEmpty(missing); return; }
   if (!ok) { resErr.textContent = 'Fix the highlighted fields to see the result.'; return; }
   const eKey = cfg.effect.key, sym = cfg.effect.sym, bench = cfg.effect.bench;
   const base = { alpha:p.alpha };
@@ -970,6 +998,7 @@ function update(){
   }
   $('report').textContent = report;
   $('copy-note').textContent = '';
+  $('copy').disabled = false; $('dl-chart').disabled = false; document.querySelector('.hero').style.display = '';
   drawChart(spec);
   firstDraw = false;
 }
@@ -1130,6 +1159,11 @@ window.addEventListener('hashchange', () => { const h = location.hash.slice(1); 
 const start = location.hash.slice(1);
 if (CFG[start]) S.test = start;
 buildNav(); buildForm(); update();
+$('wl-free').addEventListener('click', () => $('welcome').close());
+$('wl-close').addEventListener('click', () => $('welcome').close());
+$('welcome').addEventListener('click', (e) => { if (e.target === $('welcome')) $('welcome').close(); });
+$('wl-guided').addEventListener('click', () => { $('welcome').close(); asHist.length = 0; asRender('start'); $('assist').showModal(); });
+if (!CFG[start]) { $('welcome').showModal(); $('wl-free').focus(); }
 })();
 </script>
 </body>
