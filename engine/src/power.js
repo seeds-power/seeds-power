@@ -1,4 +1,4 @@
-// Power and sample size engine for the 7 tests of v1.
+// Power and sample size engine: the 7 tests of v1, plus the mixed ANOVA.
 // Every test is described by: how to compute power from its parameters, and which parameter is the sample size.
 import { qt, qf, qchisq, pnt, sfNcF, sfNcChisq, powerCorrelationExact } from './stats.js';
 
@@ -52,6 +52,27 @@ export const TESTS = {
       return sfNcF(qf(1 - p.alpha, d1, d2), d1, d2, lambda);
     },
     total: (p, n) => n,
+  },
+  // Mixed ANOVA: one between-subjects factor (g groups, equal sizes) x one within-subjects factor (m measurements).
+  // G*Power convention. effect = 'between' (group), 'within' (measurement) or 'interaction'. n = size of EACH group.
+  mixedAnova: {
+    label: 'Mixed ANOVA (between x within)',
+    sizeParam: 'n', effectParam: 'f', minSize: 2, effectRange: [1e-4, 10],
+    defaults: { alpha: 0.05, g: 2, m: 3, rho: 0.5, eps: 1, effect: 'interaction' },
+    power: (p) => {
+      const N = p.n * p.g;
+      let d1, d2, lambda;
+      if (p.effect === 'between') {
+        d1 = p.g - 1; d2 = N - p.g;
+        lambda = p.f * p.f * N * p.m / (1 + (p.m - 1) * p.rho);
+      } else {
+        d1 = (p.effect === 'within' ? p.m - 1 : (p.g - 1) * (p.m - 1)) * p.eps;
+        d2 = (N - p.g) * (p.m - 1) * p.eps;
+        lambda = p.f * p.f * N * p.m * p.eps / (1 - p.rho);
+      }
+      return sfNcF(qf(1 - p.alpha, d1, d2), d1, d2, lambda);
+    },
+    total: (p, n) => n * p.g,
   },
   // Pearson correlation, exact distribution (bivariate normal model). n = total sample size.
   correlation: {

@@ -12,6 +12,7 @@ SEEDS (Sample size Estimation, Effects, Designs & Simulation) is a free calculat
 - t test, one sample or paired
 - One-way ANOVA, between groups
 - One-way repeated-measures ANOVA (one group)
+- Mixed ANOVA, one between-subjects factor × one within-subjects factor (tests of the group effect, the measurement effect or the interaction)
 - Pearson correlation (exact method)
 - Multiple regression (overall R², fixed model)
 - Chi-square (goodness of fit and independence)
@@ -24,7 +25,7 @@ Open `index.html` in a browser, or use the hosted version (see the repository's 
 
 ## How results are checked
 
-Open `validation.html`. It re-runs, in your browser, 70 reference cases, 105 probability values and 897 random parameter sets compared with SciPy, plus anchor cases verified by hand in G*Power. The same checks can be run from the command line:
+Open `validation.html`. It re-runs, in your browser, 100 reference cases, 105 probability values and 1,047 random parameter sets compared with SciPy, plus anchor cases verified by hand in G*Power. The same checks can be run from the command line:
 
 ```
 cd engine
@@ -34,12 +35,12 @@ node test/run-tests.mjs
 ## Limits
 
 - Group sizes are assumed equal.
-- The repeated-measures ANOVA follows the G*Power convention for effect size.
+- The repeated-measures and mixed ANOVAs follow the G*Power convention for effect size. For the mixed ANOVA the total sample size is a multiple of the number of groups.
 - Provided as is, without warranty. Check results that matter against a second tool.
 
 ## Roadmap
 
-Mixed (between + within) designs, then Monte Carlo simulation, then Poisson, binomial and mixed models.
+Mixed designs with several factors, then Monte Carlo simulation, then Poisson, binomial and mixed models.
 
 ## Author
 

@@ -859,6 +859,516 @@
    "target": 0.8,
    "expectedN": 55,
    "expectedPower": 0.8000993376166211
+  },
+  {
+   "id": "M-1",
+   "test": "mixedAnova",
+   "params": {
+    "f": 0.25,
+    "g": 2,
+    "m": 4,
+    "rho": 0.5,
+    "eps": 1,
+    "effect": "interaction",
+    "alpha": 0.05
+   },
+   "target": 0.8,
+   "expectedN": 12,
+   "expectedPower": 0.8157454121432115,
+   "expectedTotal": 24
+  },
+  {
+   "id": "M-2",
+   "test": "mixedAnova",
+   "params": {
+    "f": 0.25,
+    "g": 3,
+    "m": 3,
+    "rho": 0.5,
+    "eps": 1,
+    "effect": "interaction",
+    "alpha": 0.05
+   },
+   "target": 0.8,
+   "expectedN": 12,
+   "expectedPower": 0.8226554251498168,
+   "expectedTotal": 36
+  },
+  {
+   "id": "M-3",
+   "test": "mixedAnova",
+   "params": {
+    "f": 0.25,
+    "g": 3,
+    "m": 4,
+    "rho": 0.5,
+    "eps": 1,
+    "effect": "interaction",
+    "alpha": 0.05
+   },
+   "target": 0.8,
+   "expectedN": 10,
+   "expectedPower": 0.8090000231317475,
+   "expectedTotal": 30
+  },
+  {
+   "id": "M-4",
+   "test": "mixedAnova",
+   "params": {
+    "f": 0.25,
+    "g": 3,
+    "m": 4,
+    "rho": 0.5,
+    "eps": 1,
+    "effect": "within",
+    "alpha": 0.05
+   },
+   "target": 0.8,
+   "expectedN": 8,
+   "expectedPower": 0.8145418342899929,
+   "expectedTotal": 24
+  },
+  {
+   "id": "M-5",
+   "test": "mixedAnova",
+   "params": {
+    "f": 0.25,
+    "g": 2,
+    "m": 4,
+    "rho": 0.5,
+    "eps": 1,
+    "effect": "between",
+    "alpha": 0.05
+   },
+   "target": 0.8,
+   "expectedN": 41,
+   "expectedPower": 0.8075952285622562,
+   "expectedTotal": 82
+  },
+  {
+   "id": "M-6",
+   "test": "mixedAnova",
+   "params": {
+    "f": 0.25,
+    "g": 3,
+    "m": 4,
+    "rho": 0.7,
+    "eps": 1,
+    "effect": "between",
+    "alpha": 0.05
+   },
+   "target": 0.8,
+   "expectedN": 41,
+   "expectedPower": 0.801697284714431,
+   "expectedTotal": 123
+  },
+  {
+   "id": "M-7",
+   "test": "mixedAnova",
+   "params": {
+    "f": 0.25,
+    "g": 2,
+    "m": 4,
+    "rho": 0.5,
+    "eps": 0.75,
+    "effect": "interaction",
+    "alpha": 0.05
+   },
+   "target": 0.8,
+   "expectedN": 15,
+   "expectedPower": 0.8280364890743808,
+   "expectedTotal": 30
+  },
+  {
+   "id": "M-8",
+   "test": "mixedAnova",
+   "params": {
+    "f": 0.25,
+    "g": 2,
+    "m": 4,
+    "rho": 0.5,
+    "eps": 1,
+    "effect": "interaction",
+    "alpha": 0.05
+   },
+   "target": 0.95,
+   "expectedN": 18,
+   "expectedPower": 0.9517649868608429,
+   "expectedTotal": 36
+  },
+  {
+   "id": "M-9",
+   "test": "mixedAnova",
+   "params": {
+    "f": 0.4,
+    "g": 3,
+    "m": 3,
+    "rho": 0.3,
+    "eps": 1,
+    "effect": "within",
+    "alpha": 0.05
+   },
+   "target": 0.9,
+   "expectedN": 7,
+   "expectedPower": 0.9129559212458485,
+   "expectedTotal": 21
+  },
+  {
+   "id": "M-10",
+   "test": "mixedAnova",
+   "params": {
+    "f": 0.1,
+    "g": 2,
+    "m": 3,
+    "rho": 0.5,
+    "eps": 1,
+    "effect": "interaction",
+    "alpha": 0.05
+   },
+   "target": 0.8,
+   "expectedN": 82,
+   "expectedPower": 0.8049489704882328,
+   "expectedTotal": 164
+  },
+  {
+   "id": "M-11",
+   "test": "mixedAnova",
+   "params": {
+    "f": 0.4,
+    "g": 4,
+    "m": 3,
+    "rho": 0.5,
+    "eps": 1,
+    "effect": "interaction",
+    "alpha": 0.05
+   },
+   "target": 0.8,
+   "expectedN": 5,
+   "expectedPower": 0.8654651064223288,
+   "expectedTotal": 20
+  },
+  {
+   "id": "M-12",
+   "test": "mixedAnova",
+   "params": {
+    "f": 0.25,
+    "g": 2,
+    "m": 2,
+    "rho": 0.3,
+    "eps": 1,
+    "effect": "interaction",
+    "alpha": 0.05
+   },
+   "target": 0.8,
+   "expectedN": 23,
+   "expectedPower": 0.8003950605176781,
+   "expectedTotal": 46
+  },
+  {
+   "id": "M-13",
+   "test": "mixedAnova",
+   "params": {
+    "f": 0.25,
+    "g": 3,
+    "m": 5,
+    "rho": 0.7,
+    "eps": 0.6,
+    "effect": "interaction",
+    "alpha": 0.05
+   },
+   "target": 0.8,
+   "expectedN": 8,
+   "expectedPower": 0.8284709558199121,
+   "expectedTotal": 24
+  },
+  {
+   "id": "M-14",
+   "test": "mixedAnova",
+   "params": {
+    "f": 0.25,
+    "g": 2,
+    "m": 4,
+    "rho": 0.5,
+    "eps": 1,
+    "effect": "interaction",
+    "alpha": 0.01
+   },
+   "target": 0.9,
+   "expectedN": 21,
+   "expectedPower": 0.9140965513109228,
+   "expectedTotal": 42
+  },
+  {
+   "id": "M-15",
+   "test": "mixedAnova",
+   "params": {
+    "f": 0.1,
+    "g": 2,
+    "m": 3,
+    "rho": 0.5,
+    "eps": 1,
+    "effect": "within",
+    "alpha": 0.05
+   },
+   "target": 0.8,
+   "expectedN": 82,
+   "expectedPower": 0.8049489704882328,
+   "expectedTotal": 164
+  },
+  {
+   "id": "M-16",
+   "test": "mixedAnova",
+   "params": {
+    "f": 0.25,
+    "g": 2,
+    "m": 3,
+    "rho": 0.5,
+    "eps": 1,
+    "effect": "within",
+    "alpha": 0.05
+   },
+   "target": 0.8,
+   "expectedN": 14,
+   "expectedPower": 0.8115602176613854,
+   "expectedTotal": 28
+  },
+  {
+   "id": "M-17",
+   "test": "mixedAnova",
+   "params": {
+    "f": 0.4,
+    "g": 4,
+    "m": 3,
+    "rho": 0.5,
+    "eps": 1,
+    "effect": "within",
+    "alpha": 0.05
+   },
+   "target": 0.8,
+   "expectedN": 4,
+   "expectedPower": 0.9186532524100419,
+   "expectedTotal": 16
+  },
+  {
+   "id": "M-18",
+   "test": "mixedAnova",
+   "params": {
+    "f": 0.25,
+    "g": 2,
+    "m": 5,
+    "rho": 0.7,
+    "eps": 0.5,
+    "effect": "within",
+    "alpha": 0.05
+   },
+   "target": 0.8,
+   "expectedN": 11,
+   "expectedPower": 0.8393027046388499,
+   "expectedTotal": 22
+  },
+  {
+   "id": "M-19",
+   "test": "mixedAnova",
+   "params": {
+    "f": 0.25,
+    "g": 3,
+    "m": 4,
+    "rho": 0.3,
+    "eps": 1,
+    "effect": "within",
+    "alpha": 0.05
+   },
+   "target": 0.9,
+   "expectedN": 14,
+   "expectedPower": 0.9072030473245114,
+   "expectedTotal": 42
+  },
+  {
+   "id": "M-20",
+   "test": "mixedAnova",
+   "params": {
+    "f": 0.25,
+    "g": 2,
+    "m": 2,
+    "rho": 0.5,
+    "eps": 1,
+    "effect": "within",
+    "alpha": 0.05
+   },
+   "target": 0.8,
+   "expectedN": 17,
+   "expectedPower": 0.8070367151472198,
+   "expectedTotal": 34
+  },
+  {
+   "id": "M-21",
+   "test": "mixedAnova",
+   "params": {
+    "f": 0.25,
+    "g": 2,
+    "m": 4,
+    "rho": 0.5,
+    "eps": 1,
+    "effect": "within",
+    "alpha": 0.01
+   },
+   "target": 0.8,
+   "expectedN": 17,
+   "expectedPower": 0.8185335686507906,
+   "expectedTotal": 34
+  },
+  {
+   "id": "M-22",
+   "test": "mixedAnova",
+   "params": {
+    "f": 0.15,
+    "g": 3,
+    "m": 6,
+    "rho": 0.5,
+    "eps": 0.7,
+    "effect": "within",
+    "alpha": 0.05
+   },
+   "target": 0.95,
+   "expectedN": 32,
+   "expectedPower": 0.9500371436483449,
+   "expectedTotal": 96
+  },
+  {
+   "id": "M-23",
+   "test": "mixedAnova",
+   "params": {
+    "f": 0.1,
+    "g": 2,
+    "m": 3,
+    "rho": 0.5,
+    "eps": 1,
+    "effect": "between",
+    "alpha": 0.05
+   },
+   "target": 0.8,
+   "expectedN": 263,
+   "expectedPower": 0.8006100141396411,
+   "expectedTotal": 526
+  },
+  {
+   "id": "M-24",
+   "test": "mixedAnova",
+   "params": {
+    "f": 0.4,
+    "g": 3,
+    "m": 3,
+    "rho": 0.5,
+    "eps": 1,
+    "effect": "between",
+    "alpha": 0.05
+   },
+   "target": 0.8,
+   "expectedN": 15,
+   "expectedPower": 0.8173336717683187,
+   "expectedTotal": 45
+  },
+  {
+   "id": "M-25",
+   "test": "mixedAnova",
+   "params": {
+    "f": 0.25,
+    "g": 4,
+    "m": 2,
+    "rho": 0.3,
+    "eps": 1,
+    "effect": "between",
+    "alpha": 0.05
+   },
+   "target": 0.8,
+   "expectedN": 30,
+   "expectedPower": 0.8099472433643827,
+   "expectedTotal": 120
+  },
+  {
+   "id": "M-26",
+   "test": "mixedAnova",
+   "params": {
+    "f": 0.25,
+    "g": 2,
+    "m": 6,
+    "rho": 0.8,
+    "eps": 1,
+    "effect": "between",
+    "alpha": 0.05
+   },
+   "target": 0.8,
+   "expectedN": 54,
+   "expectedPower": 0.8051645432623372,
+   "expectedTotal": 108
+  },
+  {
+   "id": "M-27",
+   "test": "mixedAnova",
+   "params": {
+    "f": 0.25,
+    "g": 3,
+    "m": 3,
+    "rho": 0.5,
+    "eps": 1,
+    "effect": "between",
+    "alpha": 0.05
+   },
+   "target": 0.9,
+   "expectedN": 47,
+   "expectedPower": 0.9065132469699042,
+   "expectedTotal": 141
+  },
+  {
+   "id": "M-28",
+   "test": "mixedAnova",
+   "params": {
+    "f": 0.25,
+    "g": 2,
+    "m": 3,
+    "rho": 0.5,
+    "eps": 1,
+    "effect": "between",
+    "alpha": 0.01
+   },
+   "target": 0.8,
+   "expectedN": 64,
+   "expectedPower": 0.8002601064118717,
+   "expectedTotal": 128
+  },
+  {
+   "id": "M-29",
+   "test": "mixedAnova",
+   "params": {
+    "f": 0.3,
+    "g": 5,
+    "m": 4,
+    "rho": 0.6,
+    "eps": 1,
+    "effect": "between",
+    "alpha": 0.05
+   },
+   "target": 0.95,
+   "expectedN": 30,
+   "expectedPower": 0.9510392194762248,
+   "expectedTotal": 150
+  },
+  {
+   "id": "M-30",
+   "test": "mixedAnova",
+   "params": {
+    "f": 0.25,
+    "g": 2,
+    "m": 2,
+    "rho": 0,
+    "eps": 1,
+    "effect": "between",
+    "alpha": 0.05
+   },
+   "target": 0.8,
+   "expectedN": 33,
+   "expectedPower": 0.8075687239493149,
+   "expectedTotal": 66
   }
  ],
  "dist": [

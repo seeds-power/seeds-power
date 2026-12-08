@@ -92,6 +92,8 @@ button,input,select{font:inherit;color:inherit}
 .seg{display:grid;grid-template-columns:1fr 1fr;gap:4px;background:var(--field);padding:4px;border-radius:10px}
 .seg button{border:0;background:transparent;padding:8px;border-radius:7px;cursor:pointer;font-weight:500}
 .seg button[aria-pressed="true"]{background:var(--surface);box-shadow:0 1px 4px rgba(120,40,20,.22);font-weight:600}
+.seg3{grid-template-columns:repeat(3,1fr)}
+.seg3 button{font-size:.82rem;padding:8px 4px}
 .chips{display:flex;gap:6px;flex-wrap:wrap}
 .chips button{border:1px solid var(--line);background:transparent;border-radius:999px;padding:3px 10px;font-size:.82rem;cursor:pointer;color:var(--muted)}
 .chips button:hover{border-color:var(--orange);color:var(--ink)}
@@ -508,7 +510,7 @@ function powerCorrelationExact(rho, N, alpha, twoSided) {
   return Math.min(1, p);
 }
 
-// Power and sample size engine for the 7 tests of v1.
+// Power and sample size engine: the 7 tests of v1, plus the mixed ANOVA.
 // Every test is described by: how to compute power from its parameters, and which parameter is the sample size.
 
 
@@ -562,6 +564,27 @@ const TESTS = {
       return sfNcF(qf(1 - p.alpha, d1, d2), d1, d2, lambda);
     },
     total: (p, n) => n,
+  },
+  // Mixed ANOVA: one between-subjects factor (g groups, equal sizes) x one within-subjects factor (m measurements).
+  // G*Power convention. effect = 'between' (group), 'within' (measurement) or 'interaction'. n = size of EACH group.
+  mixedAnova: {
+    label: 'Mixed ANOVA (between x within)',
+    sizeParam: 'n', effectParam: 'f', minSize: 2, effectRange: [1e-4, 10],
+    defaults: { alpha: 0.05, g: 2, m: 3, rho: 0.5, eps: 1, effect: 'interaction' },
+    power: (p) => {
+      const N = p.n * p.g;
+      let d1, d2, lambda;
+      if (p.effect === 'between') {
+        d1 = p.g - 1; d2 = N - p.g;
+        lambda = p.f * p.f * N * p.m / (1 + (p.m - 1) * p.rho);
+      } else {
+        d1 = (p.effect === 'within' ? p.m - 1 : (p.g - 1) * (p.m - 1)) * p.eps;
+        d2 = (N - p.g) * (p.m - 1) * p.eps;
+        lambda = p.f * p.f * N * p.m * p.eps / (1 - p.rho);
+      }
+      return sfNcF(qf(1 - p.alpha, d1, d2), d1, d2, lambda);
+    },
+    total: (p, n) => n * p.g,
   },
   // Pearson correlation, exact distribution (bivariate normal model). n = total sample size.
   correlation: {
@@ -680,6 +703,7 @@ const pct = (p) => (p * 100).toFixed(1) + '%';
 const noZero = (x) => String(x).replace(/^0\./, '.');
 const sqrtEta = (e) => Math.sqrt(e / (1 - e));
 
+const EFFECT_TXT = { interaction:'group × measurement interaction', within:'effect of the repeated measurement', between:'main effect of group' };
 const CFG = {
   ttestIndependent: {
     label:'t test, 2 groups', tails:true, grouped:true, groups:() => 2,
@@ -728,7 +752,7 @@ const CFG = {
     foot:'Equal group sizes are assumed.',
   },
   anovaRepeated: {
-    label:'ANOVA, repeated measures', grouped:false, groups:() => 1,
+    label:'ANOVA, repeated measures (1 group)', grouped:false, groups:() => 1,
     effect:{ key:'f', sym:'f', name:"Effect size (Cohen's f)", min:0.01, max:3, step:0.05, def:0.25,
       tip:"Effect of the repeated factor, defined as in G*Power from partial eta squared. Cohen's benchmarks: 0.10 small, 0.25 medium, 0.40 large.",
       bench:[['small',0.1],['medium',0.25],['large',0.4]] },
@@ -739,11 +763,37 @@ const CFG = {
       { key:'eps', keep:true, name:'Sphericity correction (epsilon)', def:1, min:0.05, max:1, step:0.05, tip:'1 means sphericity holds (no correction). The lowest possible value is 1 / (number of measurements − 1).' },
     ],
     unit:'participants',
-    testText:(p, t, a) => `a repeated-measures ANOVA with ${p.m} measurements (average correlation ρ = ${noZero(num2(p.rho))}, ε = ${num2(p.eps)}, ${a})`,
+    testText:(p, t, a) => `a one-group repeated-measures ANOVA with ${p.m} measurements (average correlation ρ = ${noZero(num2(p.rho))}, ε = ${num2(p.eps)}, ${a})`,
     helpers:[{ title:'Work out f from partial eta squared', fields:[{label:'Partial eta squared', def:0.06}], grid:1, out:'f',
         compute:(v) => (v[0] > 0 && v[0] < 1) ? sqrtEta(v[0]) : NaN }],
     how:'One group measured m times, following the convention of G*Power (ANOVA: repeated measures, within factors). Degrees of freedom are (m − 1) × ε and (N − 1)(m − 1) × ε. Non-centrality is λ = f² × N × m × ε / (1 − ρ), where ρ is the average correlation between measurements. Other programs may use a different convention, so results can differ from theirs.',
     foot:'One group of participants, each measured several times.',
+  },
+  mixedAnova: {
+    label:'ANOVA, mixed (between × within)', grouped:true, groups:(p) => p.g,
+    selector:{ key:'effect', name:'Effect to test', def:'interaction',
+      tip:'Group: do the groups differ overall? Measurement: do scores change across the repeated measurements? Group × measurement: does the change across measurements differ between groups (often the effect of main interest).',
+      options:[['interaction','Group × measurement'],['within','Measurement'],['between','Group']] },
+    effect:{ key:'f', sym:'f', name:"Effect size (Cohen's f)", min:0.01, max:3, step:0.05, def:0.25,
+      tip:"Cohen's f of the effect selected above, defined as in G*Power. Cohen's benchmarks: 0.10 small, 0.25 medium, 0.40 large.",
+      bench:[['small',0.1],['medium',0.25],['large',0.4]] },
+    size:{ name:'Participants per group', def:12, tip:'Number of participants in each group. All groups are assumed to be the same size, and every participant is measured at each time point.' },
+    extras:[
+      { key:'g', name:'Number of groups', def:2, min:2, max:20, step:1, int:true, tip:'Number of different groups of participants (levels of the between-subjects factor).' },
+      { key:'m', name:'Number of measurements', def:3, min:2, max:20, step:1, int:true, tip:'How many times each participant is measured (levels of the within-subjects factor).' },
+      { key:'rho', name:'Correlation between measurements', def:0.5, min:0, max:0.99, step:0.05, tip:'Average correlation between the repeated measurements. Higher values make the tests of the measurement and of the interaction more powerful, but the test of the group effect less powerful.' },
+      { key:'eps', keep:true, showIf:() => (S.sel.effect ?? 'interaction') !== 'between', name:'Sphericity correction (epsilon)', def:1, min:0.05, max:1, step:0.05, tip:'1 means sphericity holds (no correction). The lowest possible value is 1 / (number of measurements − 1). Not used for the group effect.' },
+    ],
+    note:(p) => `Each participant is measured ${p.m} times.`,
+    testText:(p, t, a) => `a mixed ANOVA with ${p.g} groups and ${p.m} measurements, testing the ${EFFECT_TXT[p.effect]} (average correlation ρ = ${noZero(num2(p.rho))}${p.effect === 'between' ? '' : `, ε = ${num2(p.eps)}`}, ${a})`,
+    helpers:[{ title:'Work out f from partial eta squared', fields:[{label:'Partial eta squared', def:0.06}], grid:1, out:'f',
+        compute:(v) => (v[0] > 0 && v[0] < 1) ? sqrtEta(v[0]) : NaN }],
+    how:(sel) => ({
+      between:'Mixed ANOVA, test of the group effect (between-subjects factor), following the G*Power convention (ANOVA: repeated measures, between factors). Degrees of freedom are g − 1 and N − g. Non-centrality is λ = f² × N × m / (1 + (m − 1)ρ), where g is the number of groups, m the number of measurements and ρ the average correlation between measurements.',
+      within:'Mixed ANOVA, test of the repeated-measures effect, following the G*Power convention (ANOVA: repeated measures, within factors). Degrees of freedom are (m − 1)ε and (N − g)(m − 1)ε. Non-centrality is λ = f² × N × m × ε / (1 − ρ).',
+      interaction:'Mixed ANOVA, test of the group × measurement interaction, following the G*Power convention (ANOVA: repeated measures, within-between interaction). Degrees of freedom are (g − 1)(m − 1)ε and (N − g)(m − 1)ε. Non-centrality is λ = f² × N × m × ε / (1 − ρ).',
+    })[sel ?? 'interaction'] + ' Group sizes are equal, so the total is a multiple of the number of groups, as in G*Power.',
+    foot:'Different groups, each measured several times. Group sizes are assumed equal.',
   },
   correlation: {
     label:'Correlation', tails:true, grouped:false, groups:() => 1,
@@ -791,7 +841,7 @@ const CFG = {
 const ORDER = Object.keys(CFG);
 
 // ---------------------------------------------------------------- state
-const S = { test:'ttestIndependent', mode:'n', tails:2 };
+const S = { test:'ttestIndependent', mode:'n', tails:2, sel:{} };
 const VALS = {};              // remembered input values, per test
 let firstDraw = true;
 
@@ -820,6 +870,11 @@ function buildForm(){
   VALS[S.test] = VALS[S.test] || {};
   const defs = fieldDefs(cfg);
   let html = '';
+  if (cfg.selector) {
+    const sv = S.sel[cfg.selector.key] ?? cfg.selector.def;
+    html += `<div class="field" id="f-sel"><span class="lab" id="lab-sel">${esc(cfg.selector.name)} <span class="tip" tabindex="0" role="note" data-tip="${esc(cfg.selector.tip)}">?</span></span>
+      <div class="seg seg3" role="group" aria-labelledby="lab-sel">${cfg.selector.options.map(o => `<button type="button" data-sel="${o[0]}" aria-pressed="${sv === o[0]}">${esc(o[1])}</button>`).join('')}</div></div>`;
+  }
   for (const f of defs) {
     const v = VALS[S.test][f.key] ?? f.def;
     html += `<div class="field" data-role="${f.role}" id="f-${f.key}">
@@ -836,10 +891,16 @@ function buildForm(){
   for (const f of defs) $('in-' + f.key).addEventListener('input', () => { VALS[S.test][f.key] = $('in-' + f.key).value; update(); });
   for (const b of document.querySelectorAll('[data-set]')) b.addEventListener('click', () => { $('in-' + b.dataset.set).value = b.dataset.val; VALS[S.test][b.dataset.set] = b.dataset.val; update(); });
   for (const t of [1, 2]) { const el = $('tails-' + t); if (el) el.addEventListener('click', () => { S.tails = t; $('tails-1').setAttribute('aria-pressed', String(t === 1)); $('tails-2').setAttribute('aria-pressed', String(t === 2)); update(); }); }
+  for (const b of document.querySelectorAll('[data-sel]')) b.addEventListener('click', () => {
+    S.sel[cfg.selector.key] = b.dataset.sel;
+    for (const o of document.querySelectorAll('[data-sel]')) o.setAttribute('aria-pressed', String(o === b));
+    $('how-1').textContent = howText(cfg); update();
+  });
   buildHelpers(cfg);
-  $('how-1').textContent = cfg.how;
+  $('how-1').textContent = howText(cfg);
   $('foot').textContent = `SEEDS: Sample size Estimation, Effects, Designs & Simulation. ${cfg.foot}`;
 }
+function howText(cfg){ return typeof cfg.how === 'function' ? cfg.how(S.sel[cfg.selector.key] ?? cfg.selector.def) : cfg.how; }
 function buildHelpers(cfg){
   $('helpers').innerHTML = cfg.helpers.map((h, hi) => `<details class="helper"><summary>${esc(h.title)}</summary>
     <div class="grid${h.grid}">${h.fields.map((f, fi) => `<div class="field"><label for="h${hi}-${fi}">${esc(f.label)}</label><input id="h${hi}-${fi}" type="${f.text ? 'text' : 'number'}" step="any" value="${esc(f.def)}"></div>`).join('')}</div>
@@ -860,7 +921,7 @@ function buildHelpers(cfg){
 // ---------------------------------------------------------------- reading and checking inputs
 function readParams(cfg){
   const defs = fieldDefs(cfg), p = {}, errs = {}, missing = [];
-  const shown = (f) => !(f.role === 'effect' && S.mode === 'effect') && !(f.role === 'size' && S.mode === 'n') && !(f.role === 'power' && S.mode === 'power');
+  const shown = (f) => !(f.role === 'effect' && S.mode === 'effect') && !(f.role === 'size' && S.mode === 'n') && !(f.role === 'power' && S.mode === 'power') && (!f.showIf || f.showIf());
   for (const f of defs) { const v = $('in-' + f.key).value.trim(); p[f.key] = v === '' ? NaN : Number(v.replace(',', '.')); }
   for (const f of defs) {
     const el = $('in-' + f.key), x = p[f.key];
@@ -902,7 +963,7 @@ function renderSeeds(cfg, p, n){
     html += `<div class="grp g${c % 6}"><div class="set" style="grid-template-columns:repeat(${cols},${SEED_ROWS}px);width:${cols * SEED_ROWS}px">${dots}</div><span class="num">${label}</span></div>`;
   }
   const el = $('dots'); el.className = 'dots' + (firstDraw ? ' intro' : ''); el.innerHTML = html;
-  $('dotnote').textContent = unit > 1 ? `1 seed stands for ${unit} participants.` : '';
+  $('dotnote').textContent = [unit > 1 ? `1 seed stands for ${unit} participants.` : '', cfg.note ? cfg.note(p) : ''].filter(Boolean).join(' ');
 }
 
 // ---------------------------------------------------------------- gauge
@@ -946,6 +1007,7 @@ function update(){
   const eKey = cfg.effect.key, sym = cfg.effect.sym, bench = cfg.effect.bench;
   const base = { alpha:p.alpha };
   for (const x of cfg.extras) base[x.key] = p[x.key];
+  if (cfg.selector) { p[cfg.selector.key] = S.sel[cfg.selector.key] ?? cfg.selector.def; base[cfg.selector.key] = p[cfg.selector.key]; }
   if (cfg.tails) base.tails = S.tails;
   const tailTxt = S.tails === 2 ? 'two-tailed' : 'one-tailed';
   const alphaTxt = `α = ${noZero(p.alpha)}`;
@@ -1123,18 +1185,21 @@ const TREE = {
     ['Two different groups', 'For example treatment versus control', 'ttestIndependent'],
     ['Three or more different groups', 'Each person belongs to only one group', 'anovaBetween'],
     ['One group compared with a known value, or the same people measured twice', 'For example before and after', 'ttestOneSample'],
-    ['The same people measured three times or more', 'For example at 3 time points', 'anovaRepeated'] ] },
+    ['The same people measured three times or more', 'One single group of participants, for example measured at 3 time points', 'anovaRepeated'],
+    ['Different groups, each measured two or more times', 'For example treatment versus control, before and after', 'mixedAnova'] ] },
 };
 const WHY = {
   ttestIndependent: 'You are comparing the averages of two separate groups.',
   anovaBetween: 'You are comparing the averages of three or more separate groups.',
   ttestOneSample: 'You are comparing one set of scores with a reference value, or two measurements from the same people (paired data).',
   anovaRepeated: 'The same people are measured three or more times, so the measurements are related.',
+  mixedAnova: 'You have different groups of participants and each participant is measured several times, so the design mixes a between-subjects factor (group) and a within-subjects factor (measurement).',
   correlation: 'You want the strength of the link between two numeric variables.',
   regression: 'You want to test how well several predictors together explain one numeric outcome.',
   chisquare: 'Your outcome is made of categories, so the test compares counts instead of averages.',
 };
 const NOTE = {
+  mixedAnova: 'In the form, choose which effect to test: group, measurement, or their interaction. The interaction is often the effect of main interest.',
   anovaBetween: 'This test only says that at least one group differs. Follow-up comparisons need their own sample size.',
   regression: 'This test covers the whole model. A single predictor can need a different sample size.',
   chisquare: 'Use the degrees of freedom field: categories minus 1 (fit), or (rows minus 1) times (columns minus 1) (independence).',

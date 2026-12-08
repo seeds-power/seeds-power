@@ -31,7 +31,7 @@ for (const c of ref.dist) {
 console.log(`  ${nDist} values checked, worst error ${worst.toExponential(2)}`);
 
 // 2. the 70 validation cases
-console.log('2) Validation cases (70)');
+console.log(`2) Validation cases (${ref.cases.length})`);
 let okCases = 0;
 for (const c of ref.cases) {
   let ok = true;
