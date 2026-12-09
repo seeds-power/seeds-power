@@ -1,8 +1,8 @@
 # SEEDS
 
-**Sample size and power, made visual.**
+**Sample size Estimation, Effects, Designs & Simulation**
 
-> Early preview, work in progress. Results are validated (see below) but the tool is not yet a finished release.
+> Alpha version, work in progress. Results are validated (see below) but the tool is not yet a finished release.
 
 SEEDS (Sample size Estimation, Effects, Designs & Simulation) is a free calculator for sample size, power and detectable effect size. It runs entirely in your browser: nothing is sent anywhere.
 
