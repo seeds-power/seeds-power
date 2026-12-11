@@ -6,6 +6,10 @@
 
 SEEDS (Sample size Estimation, Effects, Designs & Simulation) is a free calculator for sample size, power and detectable effect size. It runs entirely in your browser: nothing is sent anywhere.
 
+## Languages
+
+The interface is available in English (default) and French. Use the EN / FR switch at the top right; the choice is remembered in the browser. The validation page is in English only.
+
 ## Tests available (v1)
 
 - t test, two independent groups
